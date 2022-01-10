@@ -1,0 +1,82 @@
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class VeinSegmentationUNet(nn.Module):
+    def __init__(self):
+        super().__init__() #inheriting from nn.Module by running its __init__
+
+        self.downConv1 = self.doubleConv(1, 64)
+        self.downConv2 = self.doubleConv(64, 128)
+        self.downConv3 = self.doubleConv(128, 256)
+        self.downConv4 = self.doubleConv(256, 512)
+        self.downConv5 = self.doubleConv(512, 1024)
+        
+        #what other ways to do upconvs?
+        self.upConv1 = nn.ConvTranspose2d(1024, 512, 2, 2)   #in_chans, out_chans, kernel, stride 
+        self.upDoub1 = self.doubleConv(1024, 512)
+        self.upConv2 = nn.ConvTranspose2d(512, 256, 2, 2)   
+        self.upDoub2 = self.doubleConv(512, 256)
+        self.upConv3 = nn.ConvTranspose2d(256, 128, 2, 2)   
+        self.upDoub3 = self.doubleConv(256, 128)
+        self.upConv4 = nn.ConvTranspose2d(128, 64, 2, 2)   
+        self.upDoub4 = self.doubleConv(128, 64)
+        
+        self.out = nn.Conv2d(64, 3, 1)  #outputs 3 channels...eventually will be more like 7
+
+
+    def doubleConv(self, inChannels, outChannels):
+        doubConv = nn.Sequential(
+            #padding of one: same padding. This is departure from UNET paper, which uses valid conv.
+            nn.Conv2d(inChannels, outChannels, 3, 1, 1, bias=False), #inChans, outChans, kernelSize, stride, padding, bias (false b/c batchnorm)
+            #using BatchNorm -- departure from paper. was published later
+            nn.BatchNorm2d(outChannels),
+            nn.ReLU(inplace=True), #why the inplace?
+            nn.Conv2d(outChannels, outChannels, 3, 1, 1, bias=False),
+            nn.BatchNorm2d(outChannels),
+            nn.ReLU(inplace=True)
+        )
+        return doubConv
+
+    
+    def forward(self, d): 
+
+        #Down Convolutions/Encoder:
+        d1 = self.downConv1(d)
+        d = F.max_pool2d(d1, (2,2)) #max_pool2d: kernel_size, is size of window to take max over. stride default value is kernel_size
+        
+        d2 = self.downConv2(d)
+        d = F.max_pool2d(d2, (2,2))        
+        
+        d3 = self.downConv3(d)
+        d = F.max_pool2d(d3, (2,2))
+        
+        d4 = self.downConv4(d)
+        d = F.max_pool2d(d4, (2,2))
+        
+        d = self.downConv5(d)
+
+        #Up Convolutions/Decoder:
+
+
+        d = self.upConv1(d)
+        d = self.upDoub1(torch.cat([d,d4], dim = 1)) #concatenate skip connection
+
+        d = self.upConv2(d)
+        d = self.upDoub2(torch.cat([d,d3], dim = 1))
+
+        d = self.upConv3(d)
+        d = self.upDoub3(torch.cat([d,d2], dim = 1))
+
+        d = self.upConv4(d)  
+        d = self.upDoub4(torch.cat([d,d1], dim = 1))
+
+        d = self.out(d)
+
+
+        
+        #d = d.flatten(start_dim=1) #flattening to get proper linear input size
+        #print("Flattened size for linear layer input: ", d.shape)
+        #after doing this, got 190848)
+        
+        return d
