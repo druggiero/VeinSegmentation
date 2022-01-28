@@ -12,12 +12,13 @@ class MaskQuantifier():
         #mask = cv2.imread(inMask, cv2.IMREAD_GRAYSCALE)
         #print(mask[0].tolist())
         
+        #BGR
         lateral  = self.isolateClass("Lateral", [255,0,255], mask)
         primaryIntermediate = self.isolateClass("Primary Intermediate", [255, 255, 0], mask)
         smallIntermediate = self.isolateClass("Small Intermediate", [0,255,0], mask)
         transverse = self.isolateClass("Transverse", [255,0,0], mask)
-        irregular = self.isolateClass("Irregular", [0,128,255], mask)
-        outOfBounds = self.isolateClass("Out of Bounds", [0,255,255], mask)
+        irregular = self.isolateClass("Irregular", [0,255,255], mask)
+        outOfBounds = self.isolateClass("Out of Bounds", [0,128,255], mask)
         
         #when characterizing intervenary stuff..
         # gawd I guess you want to mask on everything without transverse?
