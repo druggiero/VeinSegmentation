@@ -24,16 +24,25 @@ resizedImg = cv2.resize(img, resizeDimensions, interpolation = cv2.INTER_AREA)
 resizedMask = cv2.resize(mask, resizeDimensions, interpolation = cv2.INTER_AREA)
 
 patchSize = 700
+overlap = 100
+print(img.shape)
 
-y1=1320
-y2=y1+patchSize
+y1=0
+x1=0
 
-x1=1430
-x2=x1+patchSize
+while(y1<resizedImg.shape[0]-patchSize):
+    x1 = 0
+    while(x1<resizedImg.shape[1]-patchSize):
+        x2=x1+patchSize
+        y2=y1+patchSize
 
-croppedImg = resizedImg[x1:x2, y1:y2]
-croppedMask = resizedMask[x1:x2, y1:y2]
+        croppedImg = resizedImg[y1:y2,x1:x2]
+        croppedMask = resizedMask[y1:y2,x1:x2]
 
-cv2.imshow("Cropped", croppedImg)
-cv2.imshow("CroppedMask", croppedMask)
-cv2.waitKey(0)
+        #note: filename is y,x
+        cv2.imwrite("Samples/"+str(y1) +"," + str(x1)+".png",croppedImg)
+        cv2.imwrite("Masks/"+str(y1) +"," + str(x1)+"_mask.png",croppedMask)
+        
+        x1 = x2-overlap
+    y1 = y2-overlap
+    

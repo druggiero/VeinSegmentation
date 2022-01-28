@@ -27,11 +27,12 @@ class SegmentationDataset(Dataset):
         self.samplePaths = []
         self.maskPaths = []        
 
-        #eventually we want all returned images to be of size 512 x 512 (assuming same convolution)  
+        #eventually we want all returned images to be of size 512 x 512 (assuming same convolution)    
+        #wait why? 800x800 worked ok with cars
         #self.cropWidth = 512
         #self.cropHeight = 512
-        self.cropWidth = 800
-        self.cropHeight = 800
+        self.cropWidth = 512
+        self.cropHeight = 512
 
         for imgIndex, file in enumerate(sorted(os.listdir(self.sampleDirectory))):  #looping through files in directories
             if(file.endswith((".png", ".jpg", ".tif"))):
@@ -80,8 +81,8 @@ class SegmentationDataset(Dataset):
 
         
         #optional resize...wonder if this screws up the mask integrity at all? 
-        sample = TF.resize(sample, [801,1200])
-        mask = TF.resize(mask, [801,1200])
+        #sample = TF.resize(sample, [801,1200])
+        #mask = TF.resize(mask, [801,1200])
 
         #do the random cropping here.
         randomTop = torch.randint(0, sample.size[1] - self.cropHeight, (1,1)).item()
@@ -114,10 +115,11 @@ class SegmentationDataset(Dataset):
         rawMaskNP = np.asarray(rawMask)
         #note: for bianry case, converting a grayscale PIL to a numpy array just puts it as 0 - 1 right off the bat, automatic class labels.
 
+        #numpy is rgb, not bgr like opencv
         classLabelMask = np.zeros((self.cropHeight,self.cropWidth), dtype=np.uint8)
-        classLabelMask[np.where((rawMaskNP == [0,0,0]).all(axis=2))] = [0] #actually redundant, it is already full of zeros
-        classLabelMask[np.where((rawMaskNP == [255,255,255]).all(axis=2))] = [1]
-        classLabelMask[np.where((rawMaskNP == [255,0,0]).all(axis=2))] = [2]
+        classLabelMask[np.where((rawMaskNP == [0,0,0]).all(axis=2))] = [0] #not Vein (actually redundant, it is already full of zeros)
+        classLabelMask[np.where((rawMaskNP == [255,0,255]).all(axis=2))] = [1] #lateral
+        classLabelMask[np.where((rawMaskNP == [255,128,0]).all(axis=2))] = [2] #not leaf
 
         #classLabelMaskPIL = Image.fromarray(classLabelMask)
         #classLabelMaskPIL.save("outputImages/what.png")

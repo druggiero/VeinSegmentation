@@ -68,7 +68,7 @@ class Trainer():
         torch.set_grad_enabled(True) #enable the gradient
         self.network.train() #put network in train mode
 
-        epochs = 5
+        epochs = 20
 
         for e in range(epochs):
             self.outputDummyImages(e)
@@ -129,12 +129,14 @@ class Trainer():
             for ind, img in enumerate(self.dummyImages):
                 dummyOut = self.network(img.to(self.device))[0]     
                 integerLabels, confidenceTensor = collapseNetworkProbs(dummyOut)
-                outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "train_dummy_"+ str(ind) +"_"+str(e)+".png")  
+                #fix this
+                #outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "train_dummy_"+ str(ind) +"_"+str(e)+".png")  
 
                 imgOut = TF.to_pil_image(integerLabels.detach().cpu())
                 #imgOut.save("outputImages/dummyOutInt.png")
                 imgOutRGB = labelsToColorMask(imgOut)
                 imgOutRGB.save("outputImages/train_dummyOutRGB_"+str(ind) +"_"+str(e)+".png")
+                TF.to_pil_image(img[0].detach().cpu()).save("outputImages/train_dummyOutRGB_"+str(ind) +"_"+str(e)+"_sample.png")
 
 
 

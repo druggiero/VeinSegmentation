@@ -18,9 +18,9 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
 
-    datasetFull = SegmentationDataset(rootDirectory = "VeinImages/FakeSet")
+    datasetFull = SegmentationDataset(rootDirectory = "VeinImages/PatchSet")
 
-    validationPercentage = 0.2
+    validationPercentage = 0.1
     validationSize = math.floor(len(datasetFull)*validationPercentage)
     trainSet, validationSet = torch.utils.data.random_split(datasetFull,[len(datasetFull)-validationSize, validationSize])
 
@@ -32,18 +32,22 @@ def main():
     trainSet.dataset = deepcopy(datasetFull) #make copy
     trainSet.dataset.isTrainingSet = True
 
+    '''
     subSetSize = 600
     randInds = list(range(0,subSetSize ))
     randIndsV = list(range(0,int(subSetSize/4)))
     trainSubset = torch.utils.data.Subset(trainSet, randInds)
     validationSubset = torch.utils.data.Subset(validationSet, randIndsV)
+    '''
+    trainSubset = trainSet
+    validationSubset = validationSet
 
     
     print("Training SubSet size: ", len(trainSubset))
     print("Validation SubSet size: ", len(validationSubset))
 
-    trainingDataLoader = DataLoader(trainSubset, batch_size=2, shuffle=True)
-    validationDataLoader = DataLoader(validationSubset, batch_size=2, shuffle=True)
+    trainingDataLoader = DataLoader(trainSubset, batch_size=5, shuffle=True)
+    validationDataLoader = DataLoader(validationSubset, batch_size=5, shuffle=True)
 
 
     #Some code to output examples from training and validation set.
@@ -124,9 +128,9 @@ def outputImg(tensor, name="outputImg.png"):
 def outputImgPair(t1, t2, name="outputImgPair.png"):
     f = plt.figure(figsize=(6,2.2))
     f.add_subplot(1,2,1) #rows, cols, position of img.
-    plt.imshow(t1.permute(1,2,0), cmap="gray")
+    plt.imshow(t1.permute(1,2,0))
     f.add_subplot(1,2,2)
-    plt.imshow(t2.permute(1,2,0), cmap="gray")
+    plt.imshow(t2.permute(1,2,0))
     plt.savefig("outputImages/"+name)
   
 
@@ -153,8 +157,8 @@ def labelsToColorMask(classLabelImg):
 
     colorMask = np.zeros((classLabelArray.shape[0],classLabelArray.shape[1], 3), dtype=np.uint8)
     colorMask[np.where(classLabelArray == [0])] = [0,0,0] #actually redundant, it is already full of zeros
-    colorMask[np.where(classLabelArray == [1])] = [255,255,255]
-    colorMask[np.where(classLabelArray == [2])] = [255,0,0]
+    colorMask[np.where(classLabelArray == [1])] = [255,0,255]
+    colorMask[np.where(classLabelArray == [2])] = [255,128,0]
 
     return Image.fromarray(colorMask)
 
