@@ -9,10 +9,13 @@ from copy import deepcopy
 import numpy as np
 from PIL import Image
 import torchvision.transforms.functional as TF
+from Utils import *
 from Train import *
 import time
+import datetime
+import os
 
-import gc
+import gc #I don't know why I was fussing with garbage collection...maybe to try and address memory errors?
 
 def main():
     gc.collect()
@@ -33,6 +36,7 @@ def main():
     trainSet.dataset.isTrainingSet = True
 
     '''
+    #if you only want to use portion of data:
     subSetSize = 600
     randInds = list(range(0,subSetSize ))
     randIndsV = list(range(0,int(subSetSize/4)))
@@ -47,8 +51,7 @@ def main():
     print("Validation SubSet size: ", len(validationSubset))
 
     trainingDataLoader = DataLoader(trainSubset, batch_size=5, shuffle=True)
-    validationDataLoader = DataLoader(validationSubset, batch_size=5, shuffle=True)
-
+    validationDataLoader = DataLoader(validationSubset, batch_size=5, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
 
     #Some code to output examples from training and validation set.
     ''' 
@@ -61,7 +64,8 @@ def main():
     img = labelsToColorMask(img)
     img.save("outputImages/ExampleTrainMask.png")
     '''
-  
+
+    print("----------------------")
     print("FINDING GPU")
     print("----------------------")
     print("Currently running CUDA Version: ", torch.version.cuda)
@@ -75,16 +79,13 @@ def main():
         print("Running on CPU. Device: ", device)
         
     #device = torch.device("cpu")
-    veinNet = VeinSegmentationUNet().to(device)
-
 
     #Remember: [BxCxHxW]
     #[Batch, Channel, Height, Width]
 
+    '''
     torch.set_grad_enabled(False) #turn gradient off. just for testing purposes
     #Here we are passing through some dummy data to make sure the sizes check out ok.
-
-    '''
     dummies = []
     for i in range(10):
         dummyImg = validationSet.__getitem__(i)[0].unsqueeze(0)
@@ -100,11 +101,18 @@ def main():
         dummies.append(dummyImg)
     '''
 
+    print("----------------------")
+    print("TRAINING")
+    print("----------------------")
+    veinNet = VeinSegmentationUNet().to(device)
     trainer = Trainer(veinNet, trainingDataLoader, validationDataLoader, device)
     startTime = time.time()
     trainer.train()
     endTime = time.time()
-    print("elapsed seconds:", endTime-startTime, "elapsed minutes:", (endTime-startTime)/60)
+    print("----------------------")
+    print("ALL TRAINING COMPLETE")
+    print("----------------------")
+    print("\nTraining Time:", round((endTime-startTime)/60, 4), "minutes")
 
     '''
     for ind, img in enumerate(dummies):
@@ -118,6 +126,8 @@ def main():
         imgOutRGB = labelsToColorMask(imgOut)
         imgOutRGB.save("outputImages/dummyOutPostRGB_" +str(ind) + ".png")
     '''
+
+    print("\nAll done!")
 
 
 def outputImg(tensor, name="outputImg.png"):
@@ -133,34 +143,6 @@ def outputImgPair(t1, t2, name="outputImgPair.png"):
     plt.imshow(t2.permute(1,2,0))
     plt.savefig("outputImages/"+name)
   
-
-
-def collapseNetworkProbs(probabilityTensor):
-    #use argmax on probabilityTensor to get indicies -- using dim = 0 to collpase Channel dimension
-    #print("Probability tensor:", probabilityTensor, probabilityTensor.shape)
-    integerIndicies = torch.argmax(probabilityTensor, dim=0)
-    #print("Int indicies: ", integerIndicies, integerIndicies.shape)
-    #then use those indicies to get the confidence tensor
-    confidenceTensor = torch.gather(probabilityTensor, dim=0, index=integerIndicies.unsqueeze(dim=0))
-    confidenceTensor =  confidenceTensor.squeeze()
-    integerIndicies = integerIndicies.to(torch.uint8)
-    #print("confidence tensor: ", confidenceTensor, confidenceTensor.shape)
-
-    return integerIndicies, confidenceTensor
-
-
-def labelsToColorMask(classLabelImg):
-    #go from integer class label img back to RGB mask image. Good for human understanding!
-    #takes in PIL image, outputs PIL image.
-
-    classLabelArray = np.array(classLabelImg)
-
-    colorMask = np.zeros((classLabelArray.shape[0],classLabelArray.shape[1], 3), dtype=np.uint8)
-    colorMask[np.where(classLabelArray == [0])] = [0,0,0] #actually redundant, it is already full of zeros
-    colorMask[np.where(classLabelArray == [1])] = [255,0,255]
-    colorMask[np.where(classLabelArray == [2])] = [255,128,0]
-
-    return Image.fromarray(colorMask)
 
 
 if __name__ == "__main__":

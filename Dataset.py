@@ -14,7 +14,8 @@ import matplotlib as plt
 class SegmentationDataset(Dataset):
     
     def __init__(self, rootDirectory):
-        print("\nDATASET INITIALIZATION")
+        print("\n----------------------")
+        print("DATASET INITIALIZATION")
     
         self.rootDirectory = rootDirectory  
         self.sampleDirectory = self.rootDirectory + "/Samples"
@@ -29,8 +30,6 @@ class SegmentationDataset(Dataset):
 
         #eventually we want all returned images to be of size 512 x 512 (assuming same convolution)    
         #wait why? 800x800 worked ok with cars
-        #self.cropWidth = 512
-        #self.cropHeight = 512
         self.cropWidth = 512
         self.cropHeight = 512
 
@@ -38,7 +37,7 @@ class SegmentationDataset(Dataset):
             if(file.endswith((".png", ".jpg", ".tif"))):
                 try:
                     samplePath = os.path.join(self.sampleDirectory, file)  
-                    maskPath = os.path.join(self.maskDirectory, os.path.splitext(file)[0]+"_mask" +".png")
+                    maskPath = os.path.join(self.maskDirectory, os.path.splitext(file)[0].split(".")[0]+"_mask" +".png")
                     self.samplePaths.append(samplePath)
                     self.maskPaths.append(maskPath)
                 except Exception as e:
@@ -57,6 +56,12 @@ class SegmentationDataset(Dataset):
         #print("Getting item: ", self.samplePaths[index],self.maskPaths[index])
         sample = Image.open(self.samplePaths[index]).convert('L') #bringing sample in as grayscale
         mask = Image.open(self.maskPaths[index]).convert('RGB')
+
+        
+        #do controlled cropping here -- since we need 512x512 and start with 700
+        #make it the same crop each time for the validation set for reproducability. Center of image.
+        cropTop = (sample.size[1]-self.cropHeight)/2
+        cropLeft = (sample.size[0]-self.cropWidth)/2
 
         #transforms   
         if(self.isTrainingSet):
@@ -77,6 +82,11 @@ class SegmentationDataset(Dataset):
                 sample = TF.hflip(TF.vflip(sample))
                 mask = TF.hflip(TF.vflip(mask))
 
+
+            #do random cropping here. 
+            cropTop = torch.randint(0, sample.size[1] - self.cropHeight, (1,1)).item()
+            cropLeft = torch.randint(0, sample.size[0] - self.cropWidth, (1,1)).item()
+
             #otherwise, leave images as they are.
 
         
@@ -84,12 +94,8 @@ class SegmentationDataset(Dataset):
         #sample = TF.resize(sample, [801,1200])
         #mask = TF.resize(mask, [801,1200])
 
-        #do the random cropping here.
-        randomTop = torch.randint(0, sample.size[1] - self.cropHeight, (1,1)).item()
-        randomLeft = torch.randint(0, sample.size[0] - self.cropWidth, (1,1)).item()
-
-        sample = TF.crop(sample, randomTop, randomLeft, self.cropHeight, self.cropWidth)
-        mask = TF.crop(mask, randomTop, randomLeft, self.cropHeight, self.cropWidth)
+        sample = TF.crop(sample, cropTop, cropLeft, self.cropHeight, self.cropWidth)
+        mask = TF.crop(mask, cropTop, cropLeft, self.cropHeight, self.cropWidth)
 
         #shoot, cannot use ToTensor transform on segmentation mask, (???) as the value is normalized between 0 and 1. So the class ID becomes awkward....
         #see information at this link: https://discuss.pytorch.org/t/multiclass-segmentation-u-net-masks-format/70979
@@ -110,7 +116,7 @@ class SegmentationDataset(Dataset):
     
     def maskTransform(self, rawMask, oneHot = False):
         #custom transform to convert from RGB mask to single channel integer class labels.     
-        #I'd like an extra flag to do classlabel -> one-hot encoding too.
+        #I'd like an extra flag to do classlabel -> one-hot encoding too. Just in case this is needed at some point (maybe with different loss functions?)
    
         rawMaskNP = np.asarray(rawMask)
         #note: for bianry case, converting a grayscale PIL to a numpy array just puts it as 0 - 1 right off the bat, automatic class labels.

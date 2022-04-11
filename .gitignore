@@ -2,6 +2,9 @@
 /GrasVIQ-main
 /outputImages
 /__pycache__
+/Infer/
+PatchExtraction/Samples
+PatchExtraction/Masks
 PatchExtraction/0004_01_a_mask.png
 PatchExtraction/0004_01_a_RAW_ch00.tif
 PatchExtraction/20_epochs_216_training.png

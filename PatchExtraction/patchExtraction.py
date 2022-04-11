@@ -1,20 +1,16 @@
-#
-
 #cool idea: a double network, one which works on patches and one which works on scaled down versions of whole images. 
-
 import cv2
 
 print("Patch Extraction")
 
-inMask = "0004_01_a_mask.png"
-inImg = "0004_01_a_RAW_ch00.tif"
-
+inMask = "0004_02_b_mask.png"
+inImg = "0004_02_b.tif"
 
 mask = cv2.imread(inMask, cv2.IMREAD_COLOR)
-img = cv2.imread(inImg, cv2.IMREAD_COLOR)
+img = cv2.imread(inImg, cv2.IMREAD_COLOR) #why are you reading the img in as color? why not grayscale? what a mystery
 
 
-scale = 0.75
+scale = 0.75 #will change once we are using scanner images... for scope this is fine
 
 newWidth = int(img.shape[1] * scale)
 newHeight = int(img.shape[0] * scale)
@@ -24,7 +20,7 @@ resizedImg = cv2.resize(img, resizeDimensions, interpolation = cv2.INTER_AREA)
 resizedMask = cv2.resize(mask, resizeDimensions, interpolation = cv2.INTER_AREA)
 
 patchSize = 700
-overlap = 100
+overlap = 0 #rethink overlap here
 print(img.shape)
 
 y1=0
@@ -40,8 +36,8 @@ while(y1<resizedImg.shape[0]-patchSize):
         croppedMask = resizedMask[y1:y2,x1:x2]
 
         #note: filename is y,x
-        cv2.imwrite("Samples/"+str(y1) +"," + str(x1)+".png",croppedImg)
-        cv2.imwrite("Masks/"+str(y1) +"," + str(x1)+"_mask.png",croppedMask)
+        cv2.imwrite("Samples/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+"_"+inImg.split(".")[0]+".png",croppedImg)
+        cv2.imwrite("Masks/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+"_"+inMask,croppedMask)
         
         x1 = x2-overlap
     y1 = y2-overlap

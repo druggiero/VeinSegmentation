@@ -5,10 +5,9 @@
 
 
 #is this even necessary??????
-# I can't decide.................................
-#what about adult vs. juveniles...ahahahahahahhahhahhahhazhahah
+#what about adult vs. juveniles..
 
-#Brilliant idea: keep metrics during the building stages. Then, output in info file for each bundled dataset.
+#idea: keep metrics during the building stages. Then, output in info file for each bundled dataset.
 #I.e., how many from adult, juvenile, accessions, blade, sheath, batches or something..., 
 #doesn't really solve the whole: how many were made by grasVIQ, how many edited outputs of net, etc.
 #and how to name them?

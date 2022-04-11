@@ -1,44 +1,154 @@
 import matplotlib.pyplot as plt
 from matplotlib import style
+import ast
+import pandas as pd
 
 style.use("ggplot")
 
-modelName= "model-1614047621"
+def createGraph(modelDir):
+    fileLines = open("SavedModels/"+modelDir+"/TrainingLog.txt", "r").read().split('\n')
 
-def createGraph(model):
-    file = open("model.log", "r").read().split('\n')
+    #figure out more elegant way to do this later
+    '''
+    dataStrings = [li.split("\t")[:-1] for li in fileLines if li != ""]
+    columnNames = dataStrings[0]
+    dataList = []
+    for epochRecord in dataStrings[1:]:
+        parsedRecord = [epoch, inLoss, outLoss, outPrecision, inRecall] 
+        dataList.append(epochRecord)
 
-    times = []
-    inAccuracies = []
+    logDF = pd.DataFrame(data, columns=fileLines[0].split("\t"))
+    print(logDF["InSampleLoss"])
+    '''
+
+    epochs = []
+
     inLosses = []
-
-    outAccuracies = []
     outLosses = []
 
+    inPrecisions = []
+    outPrecisions = []
 
-    for line in file:
-        if model in line:
-            name, timestamp, epoch, inAcc, inLoss, outAcc, outLoss = line.split(",")
-            times.append(float(timestamp))
-            inAccuracies.append(float(inAcc))
+    inRecalls = []
+    outRecalls = []
+
+    inPixelAccs = []
+    outPixelAccs = []
+
+    inJaccards = []
+    outJaccards = []
+
+    inDices = []
+    outDices = []
+
+    stopAtEpoch = 24
+
+    for line in fileLines[1:stopAtEpoch+2]: #start at 3rd line (ind 2) because 1st (ind 0) is column names, 2nd line (ind 1) are starting metrics (not ALWAYS helpful to graph those)
+        if line != "":
+            columns = line.split("\t")
+            epoch, inLoss, outLoss, inPrecision, outPrecision, inRecall, outRecall, inPixelAcc, outPixelAcc, inJaccard, outJaccard, inDice, outDice = columns[0:13]
+            epochs.append(int(epoch))
+
             inLosses.append(float(inLoss))
-            outAccuracies.append(float(outAcc))
             outLosses.append(float(outLoss))
+
+            inPrecisions.append(float(parseMetricStringDump(inPrecision)[1]))
+            outPrecisions.append(float(parseMetricStringDump(outPrecision)[1]))
+
+            inRecalls.append(float(parseMetricStringDump(inRecall)[1]))
+            outRecalls.append(float(parseMetricStringDump(outRecall)[1]))
+
+            inPixelAccs.append(float(parseMetricStringDump(inPixelAcc)[1]))
+            outPixelAccs.append(float(parseMetricStringDump(outPixelAcc)[1]))
+
+            inJaccards.append(float(parseMetricStringDump(inJaccard)[1]))
+            outJaccards.append(float(parseMetricStringDump(outJaccard)[1]))
+
+            #inDices.append(float(parseMetricStringDump(inDice)[1]))
+            #outDices.append(float(parseMetricStringDump(outDice)[1]))
+
+            inDices.append(parseMetricStringDump(inDice))
+            outDices.append(parseMetricStringDump(outDice))
             
+    lossPlot, l_ax = plt.subplots(1, 1, num='Loss')
+    l_ax.plot(epochs, inLosses, label="In-Sample Loss")
+    l_ax.plot(epochs, outLosses, label="Out-Sample Loss")
+    l_ax.legend(loc=1)
+    l_ax.set_xlabel("Epochs")
+    l_ax.set_ylabel("Loss")
+    l_ax.set_title("Loss over Training Epochs")
+    #lossPlot.suptitle('Super title')
+    lossPlot.savefig("loss_test.pdf")
 
-    logGraph = plt.figure()
 
-    ax1 = plt.subplot2grid((2,1), (0,0))
-    ax2 = plt.subplot2grid((2,1), (1,0), sharex = ax1)
+    #inDiceClass = [d[0] for d in inDices]
+    #print(inDiceClass)
 
-    ax1.plot(times, inAccuracies, label="inAcc")
-    ax1.plot(times, outAccuracies, label="outAcc")
-    ax1.legend(loc=2)
+    dicePlot, d_ax = plt.subplots(1,3, num="Dice", sharey = True)
+    d_ax[0].plot(epochs, [d[1] for d in inDices], label="In-Sample Avg Dice Coefficient")
+    d_ax[0].plot(epochs, [d[1] for d in outDices], label="Out-Sample Avg Dice Coefficient")
+    d_ax[0].set_title("In vs. Out-Sample Avg Dice Coefficient")
+    d_ax[0].legend(loc='lower right')
+    d_ax[0].set_xlabel("Epochs")
 
-    ax2.plot(times, inLosses, label="inLoss")
-    ax2.plot(times, outLosses, label="outLoss")
-    ax2.legend(loc=2)
+    
+    d_ax[1].plot(epochs, [d[0][0] for d in outDices], '#000000', label="Not Vein")
+    d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#FF00FF', label="Lateral Vein")
+    d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#FF8000', label="Not Leaf")
+    d_ax[1].set_title("Out-Sample Dice Coefficient by Class")
+    d_ax[1].yaxis.set_tick_params(labelbottom=True)
+    d_ax[1].legend(loc="lower right")
+    #d_ax[1].title.set_size(24)
+    #d_ax[1].xaxis.label.set_size(20)
+    #d_ax[1].yaxis.label.set_size(20)
+    d_ax[1].set_xlabel("Epochs")
+
+      
+    d_ax[2].plot(epochs, [d[0][0] for d in inDices], '#000000', label="Not Vein")
+    d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#FF00FF', label="Lateral Vein")
+    d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#FF8000', label="Not Leaf")
+    d_ax[2].set_title("In-Sample Dice Coefficient by Class")
+    d_ax[2].yaxis.set_tick_params(labelbottom=True)
+    d_ax[2].legend(loc="lower right")
+    d_ax[2].set_xlabel("Epochs")
+    
+    dicePlot.savefig("dice_plot.png")
+
+    #fig_2, axs_2 = plt.subplots(3, 4)
+    #axs_2[2, 3].plot(range(100))
+    #fig_2.suptitle('Figure 2')
 
     plt.show()
 
-createGraph(modelName)
+    '''
+    ax1 = plt.subplot2grid((2,1), (0,0))
+    ax2 = plt.subplot2grid((2,1), (1,0), sharex = ax1)
+
+    ax1.plot(epochs, inDices, label="In-Sample Dice Coeff")
+    ax1.plot(epochs, outDices, label="Out-Sample Dice Coeff")
+    ax1.legend(loc=2)
+
+
+    #consider shifting the inSample loss back 1/2 an epoch...as training loss is measured *during epoch*, validation loss totally after epoch is done.
+    ax2.plot(epochs, inLosses, label="In-Sample Loss")
+    ax2.plot(epochs, outLosses, label="Out-Sample Loss")
+    ax2.legend(loc=2)
+    '''
+
+    '''
+    plt.plot(epochs, inPixelAccs, label="In-Sample Pixel Acc")
+    plt.plot(epochs, outPixelAccs, label="Out-Sample Pixel Acc")
+    plt.legend(loc=1)
+    '''
+    
+
+    #plt.savefig("SavedModels/"+logFile.strip(".txt") + ".png")
+    #plt.show()
+
+
+def parseMetricStringDump(metricString):
+    metricString = metricString.replace("nan", "None")
+    metricString = ast.literal_eval(metricString)
+    return metricString
+
+createGraph("03.24.22_04.50PM")
