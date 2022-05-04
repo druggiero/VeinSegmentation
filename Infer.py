@@ -52,7 +52,7 @@ def main():
     
     #going to try inferring on full image:
 
-
+    
     for i, inImg in enumerate(["Infer/0005_01_a_RAW_ch00.tif","Infer/0005_02_a_RAW_ch00.tif","Infer/0022_01_a_RAW_ch00.tif","Infer/0007_01_a_RAW_ch00.tif"]):
         leafImg = cv2.imread(inImg, cv2.IMREAD_GRAYSCALE)
         
