@@ -28,6 +28,9 @@ def main():
         device = torch.device("cpu")
         print("Running on CPU. Device: ", device)
 
+    device = torch.device("cuda:0")
+
+
     veinNet = VeinSegmentationUNet().to(device)
     modelDir = "03.24.22_04.50PM"
     epochStr = "025"
@@ -53,7 +56,7 @@ def main():
     #going to try inferring on full image:
 
     
-    for i, inImg in enumerate(["Infer/0005_01_a_RAW_ch00.tif","Infer/0005_02_a_RAW_ch00.tif","Infer/0022_01_a_RAW_ch00.tif","Infer/0007_01_a_RAW_ch00.tif"]):
+    for i, inImg in enumerate(["Infer/0005_01_a_RAW_ch00_c.tif"]):
         leafImg = cv2.imread(inImg, cv2.IMREAD_GRAYSCALE)
         
         #Note: we were scaling things down when using the scope. But when we go to use the scanner images, re-evaluate the need for scaling
@@ -82,6 +85,7 @@ def main():
             #gets the confidence scores for each class
             print("Running Inference on Full Image...")
             while(y1<resizedImg.shape[0]-patchSize):
+                print(str(y1)+"/" + str(resizedImg.shape[0]-patchSize))
                 x1 = 0
                 while(x1<resizedImg.shape[1]-patchSize):
                     x2=x1+patchSize

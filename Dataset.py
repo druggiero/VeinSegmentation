@@ -54,6 +54,7 @@ class SegmentationDataset(Dataset):
 
     def __getitem__(self, index):
         #print("Getting item: ", self.samplePaths[index],self.maskPaths[index])
+        
         sample = Image.open(self.samplePaths[index]).convert('L') #bringing sample in as grayscale
         mask = Image.open(self.maskPaths[index]).convert('RGB')
 

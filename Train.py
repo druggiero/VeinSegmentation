@@ -199,7 +199,7 @@ class Trainer():
                 self.trainingLog.writelines([str(inSampleMetrics[i])+"\t", str(outSampleMetrics[i])+"\t"])
             self.trainingLog.writelines(["\n"])
 
-            if(e>=6):
+            if(e>=0):
                 torch.save(self.network.state_dict(), "SavedModels/"+self.modelDir+"/veinNetModel_"+str(e+1).zfill(3)+".pt")
                 print("Saved " + "veinNetModel_"+str(e+1).zfill(3)+".pt")
 
