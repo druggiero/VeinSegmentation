@@ -1,0 +1,16 @@
+name: neuralNetwork
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+  - cudatoolkit=11.3
+  - pytorch
+  - torchaudio
+  - torchvision
+  - matplotlib
+  - tqdm
+  - opencv
+  - py-opencv
+  - libopencv
+  - cudnn
+prefix: C:\Users\Leica-User\miniconda3\envs\neuralNetwork

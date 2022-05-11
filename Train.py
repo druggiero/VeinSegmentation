@@ -139,7 +139,7 @@ class Trainer():
         self.trainingLog.writelines(["\n"])
         
         torch.set_grad_enabled(True) #enable the gradient
-        epochs = 35
+        epochs = 2
         for e in range(epochs):
             self.outputDummyImages(e) 
             self.network.train() #put network in train mode

@@ -56,13 +56,13 @@ class VeinSegmentationUNet(nn.Module):
         
 
 
-
+        '''
         for i in range(64):
             #yesh = torch.clamp(dcopy[0][i], 0, 0.85)
             #outy =  TF.to_pil_image(yesh.cpu())
             outy =  TF.to_pil_image(dcopy[0][i].cpu())
             outy.save("Infer/FeatureMaps/wtf_" +str(i).zfill(3) + ".png")
-
+        '''
             
         
         d2 = self.downConv2(d)
@@ -74,11 +74,13 @@ class VeinSegmentationUNet(nn.Module):
         miny, maxy =  dcopy[0].min(), dcopy[0].max() 
         dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
            
-        
+
+        '''
         for i in range(64):
             outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
             outy.save("Infer/FeatureMaps/wtf2_" +str(i).zfill(3) + ".png")
         
+        '''
 
         d3 = self.downConv3(d)
         d = F.max_pool2d(d3, (2,2))
@@ -88,10 +90,11 @@ class VeinSegmentationUNet(nn.Module):
         miny, maxy =  dcopy[0].min(), dcopy[0].max() 
         dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
 
+        '''
         for i in range(64):
             outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
             outy.save("Infer/FeatureMaps/wtf3_" +str(i).zfill(3) + ".png")
-        
+        '''
 
 
         d4 = self.downConv4(d)
@@ -102,10 +105,12 @@ class VeinSegmentationUNet(nn.Module):
         miny, maxy =  dcopy[0].min(), dcopy[0].max() 
         dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
 
+
+        '''
         for i in range(64):
             outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
             outy.save("Infer/FeatureMaps/wtf4_" +str(i).zfill(3) + ".png")
-        
+        '''
 
         
         d = self.downConv5(d)
@@ -122,11 +127,11 @@ class VeinSegmentationUNet(nn.Module):
         miny, maxy =  dcopy[0].min(), dcopy[0].max() 
         dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
 
-
+        '''
         for i in range(64):
             outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
             outy.save("Infer/FeatureMaps/wtfU_" +str(i).zfill(3) + ".png")
-        
+        '''
 
         d = self.upConv2(d)
         d = self.upDoub2(torch.cat([d,d3], dim = 1))
@@ -139,10 +144,11 @@ class VeinSegmentationUNet(nn.Module):
         miny, maxy =  dcopy[0].min(), dcopy[0].max() 
         dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
 
+        '''
         for i in range(64):
             outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
             outy.save("Infer/FeatureMaps/wtfU2_" +str(i).zfill(3) + ".png")
-        
+        '''
 
         d = self.upConv4(d)  
         d = self.upDoub4(torch.cat([d,d1], dim = 1))
@@ -159,11 +165,13 @@ class VeinSegmentationUNet(nn.Module):
 
      
 
-
+        '''
         for i in range(3):
             outy =  TF.to_pil_image(dcopy[0][i].cpu())
             outy.save("Infer/FeatureMaps/wtfUEND_" +str(i).zfill(3) + ".png")
-        
+        '''
+
+
         #d = d.flatten(start_dim=1) #flattening to get proper linear input size
         #print("Flattened size for linear layer input: ", d.shape)
         #after doing this, got 190848)
