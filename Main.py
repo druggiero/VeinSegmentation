@@ -50,8 +50,8 @@ def main():
     print("Training SubSet size: ", len(trainSubset))
     print("Validation SubSet size: ", len(validationSubset))
 
-    trainingDataLoader = DataLoader(trainSubset, batch_size=5, shuffle=True)
-    validationDataLoader = DataLoader(validationSubset, batch_size=5, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
+    trainingDataLoader = DataLoader(trainSubset, batch_size=4, shuffle=True)
+    validationDataLoader = DataLoader(validationSubset, batch_size=4, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
 
     #Some code to output examples from training and validation set.
     ''' 

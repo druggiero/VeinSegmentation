@@ -291,6 +291,8 @@ class Trainer():
                 imgOut = TF.to_pil_image(integerLabels.detach().cpu())
                 #imgOut.save("outputImages/dummyOutInt.png")
                 imgOutRGB = labelsToColorMask(imgOut)
+                if not os.path.isdir("outputImages"):
+                    os.mkdir("outputImages")
                 imgOutRGB.save("outputImages/train_dummyOutRGB_"+str(ind) +"_"+str(e)+".png")
                 if(e<1):
                     TF.to_pil_image(img[0].detach().cpu()).save("outputImages/train_dummyOutRGB_"+str(ind) +"_sample.png")

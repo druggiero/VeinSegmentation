@@ -3,6 +3,7 @@
 /outputImages
 /__pycache__
 /Infer/
+/SavedModels/
 PatchExtraction/Samples
 PatchExtraction/Masks
 PatchExtraction/0004_01_a_mask.png
