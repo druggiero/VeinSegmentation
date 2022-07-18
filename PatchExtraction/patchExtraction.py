@@ -1,10 +1,11 @@
 #cool idea: a double network, one which works on patches and one which works on scaled down versions of whole images. 
 import cv2
+import os
 
 print("Patch Extraction")
 
-inMask = "0004_02_b_mask.png"
-inImg = "0004_02_b.tif"
+inMask = "0004_01_a_mask.png"
+inImg = "0004_01_a_RAW_ch00.tif"
 
 mask = cv2.imread(inMask, cv2.IMREAD_COLOR)
 img = cv2.imread(inImg, cv2.IMREAD_COLOR) #why are you reading the img in as color? why not grayscale? what a mystery
@@ -25,6 +26,11 @@ print(img.shape)
 
 y1=0
 x1=0
+
+if not os.path.isdir("Samples"):
+    os.mkdir("Samples")
+if not os.path.isdir("Masks"):
+    os.mkdir("Masks")
 
 while(y1<resizedImg.shape[0]-patchSize):
     x1 = 0
