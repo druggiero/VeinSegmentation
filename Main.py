@@ -23,7 +23,7 @@ def main():
 
     datasetFull = SegmentationDataset(rootDirectory = "VeinImages/PatchSet")
 
-    validationPercentage = 0.1
+    validationPercentage = 0.2
     validationSize = math.floor(len(datasetFull)*validationPercentage)
     trainSet, validationSet = torch.utils.data.random_split(datasetFull,[len(datasetFull)-validationSize, validationSize])
 
