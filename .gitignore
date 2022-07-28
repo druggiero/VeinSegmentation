@@ -1,6 +1,9 @@
 /VeinImages
 /GrasVIQ-main
-/outputImages
+/OutputImages
+/OutputImages_Scale1.0_70epochs
+/OutputImagesDiana
+/TrainingPatches_Scale1.0
 /__pycache__
 /Infer/
 /SavedModels/

@@ -29,8 +29,9 @@ def main():
         print("Running on CPU. Device: ", device)
 
     veinNet = VeinSegmentationUNet().to(device)
-    modelDir = "03.24.22_04.50PM"
-    epochStr = "025"
+    modelDir = "07.27.22_10.35AM"
+    epochStr = "062"
+    #epochStr = "039"
     veinNet.load_state_dict(torch.load("SavedModels/"+modelDir+"/veinNetModel_"+ epochStr  +".pt"))
     veinNet.eval() # set to eval because some layers are set to train upon creation
 
@@ -40,7 +41,8 @@ def main():
     sample = Image.open(sampPath).convert('L') 
     sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
     print(sampleTensor.shape)
-    modelOutput = veinNet(sampleTensor)[0]
+    with torch.no_grad(): 
+        modelOutput = veinNet(sampleTensor)[0]
 
     print(modelOutput.shape)
     integerLabels = collapseNetworkProbs(modelOutput)
@@ -53,18 +55,19 @@ def main():
     #going to try inferring on full image:
 
     
-    for i, inImg in enumerate(["Infer/0005_01_a_RAW_ch00.tif","Infer/0005_02_a_RAW_ch00.tif","Infer/0022_01_a_RAW_ch00.tif","Infer/0007_01_a_RAW_ch00.tif"]):
+    for i, inImg in enumerate(["Infer/0051_02_b.png"]):
         leafImg = cv2.imread(inImg, cv2.IMREAD_GRAYSCALE)
         
         #Note: we were scaling things down when using the scope. But when we go to use the scanner images, re-evaluate the need for scaling
-        scale = 0.75
+        scale = 1.0
+        #scale = 1.0
 
         #shape returns rows x columns x channel
         newWidth = int(leafImg.shape[1] * scale)
         newHeight = int(leafImg.shape[0] * scale)
 
         resizeDimensions = (newWidth,newHeight)
-        resizedImg = cv2.resize(leafImg, resizeDimensions, interpolation = cv2.INTER_AREA)
+        resizedImg = cv2.resize(leafImg, resizeDimensions, interpolation = cv2.INTER_AREA)   #INTER_NEAREST??????
 
         patchSize = 512
         overlap = 256  #overlap, gotta decide how to resolve the overlap
@@ -82,6 +85,8 @@ def main():
             #gets the confidence scores for each class
             print("Running Inference on Full Image...")
             while(y1<resizedImg.shape[0]-patchSize):
+                if(y1%1024):
+                    print(str(y1) + "/" + str(resizedImg.shape[0]-patchSize))
                 x1 = 0
                 while(x1<resizedImg.shape[1]-patchSize):
                     x2=x1+patchSize

@@ -1,0 +1,100 @@
+#idea: a double network, one which works on patches and one which works on scaled down versions of whole images. 
+import cv2
+import os
+
+print("Patch Extraction")
+print("Taking leaf images and masks and breaking up into patches for training.")
+
+
+if not os.path.isdir("TrainingPatches/Samples"):
+    os.mkdir("TrainingPatches/Samples")
+if not os.path.isdir("TrainingPatches/Masks"):
+    os.mkdir("TrainingPatches/Masks")
+
+#scale = 0.75 #will change once we are using scanner images... for scope this is fine
+scale = 1.0
+patchSize = 700
+overlap = 0 #rethink overlap here
+
+
+
+dataDirectory = "C:\\Users\\CornEnthusiast\\Box\\SummerSet_LeafImages"  
+sampleDirectory = dataDirectory + "/RawScans"
+maskDirectory = dataDirectory + "/LateralMasks"
+print("----------------------")        
+print("Data Directory: ", dataDirectory)
+print("Sample Directory: ", sampleDirectory)
+print("Mask Directory: ", maskDirectory)
+
+samplePaths = []
+maskPaths = []        
+
+
+for familyFolder in sorted(os.listdir(sampleDirectory)):  #looping through files in directories
+    for file in sorted(os.listdir(sampleDirectory+"/" + familyFolder)):
+        if(file.endswith((".png", ".jpg", ".tif"))):
+            try:
+                samplePath = os.path.join(sampleDirectory+"/" + familyFolder, file)  
+                maskPath = os.path.join(maskDirectory+"/" + familyFolder, os.path.splitext(file)[0].split(".")[0]+"_mask" +".png")
+                samplePaths.append(samplePath)
+                maskPaths.append(maskPath)
+            except Exception as e:
+                print(str(e))
+                pass
+
+pathPairs = zip(samplePaths, maskPaths)
+
+
+for pair in pathPairs:
+    
+    #inMask = "0012_01_a_mask.png"
+    #inImg = "0012_01_a.tif"
+
+    inImg, inMask = pair
+
+    print("Now Processing: ")
+
+    inImgName = inImg.split("\\")[-1]
+    inMaskName = inMask.split("\\")[-1]
+    
+    print(inImgName, inMaskName)
+
+
+    mask = cv2.imread(inMask, cv2.IMREAD_COLOR)
+    img = cv2.imread(inImg, cv2.IMREAD_COLOR) #why are you reading the img in as color? why not grayscale? what a mystery
+
+
+
+    newWidth = int(img.shape[1] * scale)
+    newHeight = int(img.shape[0] * scale)
+
+    resizeDimensions = (newWidth,newHeight)
+
+
+
+    resizedImg = cv2.resize(img, resizeDimensions, interpolation = cv2.INTER_NEAREST) #used to have INTER_AREA, but this wasn't giving hard edges in scaled down patches
+    resizedMask = cv2.resize(mask, resizeDimensions, interpolation = cv2.INTER_NEAREST)
+
+    print(img.shape)
+
+    y1=0
+    x1=0
+
+
+    while(y1<resizedImg.shape[0]-patchSize):
+        x1 = 0
+        while(x1<resizedImg.shape[1]-patchSize):
+            x2=x1+patchSize
+            y2=y1+patchSize
+
+            croppedImg = resizedImg[y1:y2,x1:x2]
+            croppedMask = resizedMask[y1:y2,x1:x2]
+
+            #note: filename is y,x
+            cv2.imwrite("TrainingPatches/Samples/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+"_"+inImgName.split(".")[0]+".png",croppedImg)
+            cv2.imwrite("TrainingPatches/Masks/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+"_"+inMaskName,croppedMask)
+            
+            x1 = x2-overlap
+        y1 = y2-overlap
+        
+    

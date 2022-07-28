@@ -21,6 +21,8 @@ def createGraph(modelDir):
     print(logDF["InSampleLoss"])
     '''
 
+    print("GRAPHING STUFF")
+
     epochs = []
 
     inLosses = []
@@ -41,9 +43,9 @@ def createGraph(modelDir):
     inDices = []
     outDices = []
 
-    stopAtEpoch = 24
+    stopAtEpoch = 70
 
-    for line in fileLines[1:stopAtEpoch+2]: #start at 3rd line (ind 2) because 1st (ind 0) is column names, 2nd line (ind 1) are starting metrics (not ALWAYS helpful to graph those)
+    for line in fileLines[2:stopAtEpoch+2]: #start at 3rd line (ind 2) because 1st (ind 0) is column names, 2nd line (ind 1) are starting metrics (not ALWAYS helpful to graph those)
         if line != "":
             columns = line.split("\t")
             epoch, inLoss, outLoss, inPrecision, outPrecision, inRecall, outRecall, inPixelAcc, outPixelAcc, inJaccard, outJaccard, inDice, outDice = columns[0:13]
@@ -151,4 +153,4 @@ def parseMetricStringDump(metricString):
     metricString = ast.literal_eval(metricString)
     return metricString
 
-createGraph("03.24.22_04.50PM")
+createGraph("07.27.22_10.35AM")
