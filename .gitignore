@@ -3,7 +3,9 @@
 /OutputImages
 /OutputImages_Scale1.0_70epochs
 /OutputImagesDiana
-/TrainingPatches_Scale1.0
+/TrainingPatches_1.0
+/TrainingPatches_0.75
+/TrainingPatches
 /__pycache__
 /Infer/
 /SavedModels/
@@ -14,3 +16,9 @@ PatchExtraction/0004_01_a.tif
 PatchExtraction/20_epochs_216_training.png
 PatchExtraction/compare_1.png
 PatchExtraction/compare_2.png
+/ImageDerivative
+/MelissaLateralTest
+/OutputImages_3x3
+/OutputImages_5x5
+/OutputImages+0.75
+/OutputImages+1.0

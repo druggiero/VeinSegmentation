@@ -43,7 +43,7 @@ def createGraph(modelDir):
     inDices = []
     outDices = []
 
-    stopAtEpoch = 70
+    stopAtEpoch = 50
 
     for line in fileLines[2:stopAtEpoch+2]: #start at 3rd line (ind 2) because 1st (ind 0) is column names, 2nd line (ind 1) are starting metrics (not ALWAYS helpful to graph those)
         if line != "":
@@ -80,26 +80,34 @@ def createGraph(modelDir):
     l_ax.set_ylabel("Loss")
     l_ax.set_title("Loss over Training Epochs")
     #lossPlot.suptitle('Super title')
-    lossPlot.savefig("loss_test.pdf")
+    lossPlot.savefig("loss.pdf")
 
 
     #inDiceClass = [d[0] for d in inDices]
     #print(inDiceClass)
 
     dicePlot, d_ax = plt.subplots(1,3, num="Dice", sharey = True)
+    dicePlot.tight_layout(pad=2.0)
     d_ax[0].plot(epochs, [d[1] for d in inDices], label="In-Sample Avg Dice Coefficient")
     d_ax[0].plot(epochs, [d[1] for d in outDices], label="Out-Sample Avg Dice Coefficient")
     d_ax[0].set_title("In vs. Out-Sample Avg Dice Coefficient")
-    d_ax[0].legend(loc='lower right')
+    d_ax[0].legend(bbox_to_anchor = (1,0), loc='lower left')
     d_ax[0].set_xlabel("Epochs")
 
     
     d_ax[1].plot(epochs, [d[0][0] for d in outDices], '#000000', label="Not Vein")
-    d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#FF00FF', label="Lateral Vein")
-    d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#FF8000', label="Not Leaf")
+    d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#FF8000' , label="Not Leaf")
+    d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#FF00FF', label="Laterals")
+    d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#00FFFF', label="Primary Intermediate")
+    #d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#00FFFF', label="Primary/Secondary Intermediates")
+    #d_ax[1].plot(epochs, [d[0][4] for d in outDices], '#FFFFFF', label="Secondary Intermediates")
+    d_ax[1].plot(epochs, [d[0][5] for d in outDices], '#00FF00', label="Small Intermediate")
+    d_ax[1].plot(epochs, [d[0][6] for d in outDices], '#0000FF', label="Transverse")
+    d_ax[1].plot(epochs, [d[0][7] for d in outDices], '#FFFF00', label="Anastomosis/Fusion")
+
     d_ax[1].set_title("Out-Sample Dice Coefficient by Class")
     d_ax[1].yaxis.set_tick_params(labelbottom=True)
-    d_ax[1].legend(loc="lower right")
+    d_ax[1].legend(bbox_to_anchor = (1,0), loc="lower left")
     #d_ax[1].title.set_size(24)
     #d_ax[1].xaxis.label.set_size(20)
     #d_ax[1].yaxis.label.set_size(20)
@@ -107,11 +115,20 @@ def createGraph(modelDir):
 
       
     d_ax[2].plot(epochs, [d[0][0] for d in inDices], '#000000', label="Not Vein")
-    d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#FF00FF', label="Lateral Vein")
-    d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#FF8000', label="Not Leaf")
+    d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#FF8000', label="Not Leaf")
+    d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#FF00FF', label="Lateral")
+    d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#00FFFF',  label="Primary Intermediate")
+    #d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#00FFFF',  label="Primary/Secondary Intermediates")
+    #d_ax[2].plot(epochs, [d[0][4] for d in inDices], '#FFFFFF', label="Secondary Intermediates")
+    d_ax[2].plot(epochs, [d[0][5] for d in inDices], '#00FF00', label="Small Intermediate")
+    d_ax[2].plot(epochs, [d[0][6] for d in inDices], '#0000FF', label="Transverse")
+    d_ax[2].plot(epochs, [d[0][7] for d in inDices], '#FFFF00', label="Anastomosis/Fusion")
+
     d_ax[2].set_title("In-Sample Dice Coefficient by Class")
     d_ax[2].yaxis.set_tick_params(labelbottom=True)
-    d_ax[2].legend(loc="lower right")
+
+    #d_ax[2].legend(loc="lower right")
+
     d_ax[2].set_xlabel("Epochs")
     
     dicePlot.savefig("dice_plot.png")
@@ -153,4 +170,4 @@ def parseMetricStringDump(metricString):
     metricString = ast.literal_eval(metricString)
     return metricString
 
-createGraph("07.27.22_10.35AM")
+createGraph("12.29.22_09.05PM_1.0")

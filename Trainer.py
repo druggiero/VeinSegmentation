@@ -19,7 +19,7 @@ class Trainer():
         self.optimizer = optim.Adam(network.parameters(), lr = 0.0004)
         self.trainingLoader = trainDataLoader
         self.validationLoader = validationDataLoader
-        self.classNum = 3
+        self.classNum = 8
         print("~Calculating Class Weights~\n")
         self.classWeights = self.calculateClassWeights(self.trainingLoader)
         print("\nTraining Class Weights:", self.classWeights, '\n')
@@ -51,9 +51,11 @@ class Trainer():
         if train:
             #zero the gradient
             self.network.zero_grad() #should be the same as self.optimizer.zero_grad()
-            
+
+        
+
         modelOutputs = self.network(samples)
-        #print(modelOutputs)
+        #print(modelOutputs.dtype)
 
         #print("target batch? ", masks, masks.shape)
         #print("model Outputs !", modelOutputs, modelOutputs.shape)
@@ -139,7 +141,7 @@ class Trainer():
         self.trainingLog.writelines(["\n"])
         
         torch.set_grad_enabled(True) #enable the gradient
-        epochs = 100
+        epochs = 50
         for e in range(epochs):
             self.outputDummyImages(e) 
             self.network.train() #put network in train mode
@@ -282,21 +284,20 @@ class Trainer():
     def outputDummyImages(self, e):
         self.network.eval()
         with torch.no_grad():
-            for ind, img in enumerate(self.dummyImages):
+            for ind, img in enumerate(self.dummyImages[0:150]):
                 dummyOut = self.network(img.to(self.device))[0]     
                 integerLabels = collapseNetworkProbs(dummyOut)
                 #fix this
                 #outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "train_dummy_"+ str(ind) +"_"+str(e)+".png")  
 
                 imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-                #imgOut.save("outputImages/dummyOutInt.png")
                 imgOutRGB = labelsToColorMask(imgOut)
                 if not os.path.isdir("OutputImages"):
                     os.mkdir("OutputImages")
-                imgOutRGB.save("OutputImages/train_dummyOutRGB_"+str(ind) +"_"+str(e)+".png")
+                imgOutRGB.save("OutputImages/train_"+str(ind) +"_"+str(e)+".png")
                 if(e<1):
-                    TF.to_pil_image(img[0].detach().cpu()).save("OutputImages/train_dummyOutRGB_"+str(ind) +"_sample.png")
-                #should also output the masks here to compare
+                    TF.to_pil_image(img[0].detach().cpu()).save("OutputImages/train_"+str(ind) +"_sample.png")
+
 
 
     def calculateConfusionMatrix(self, prediction,  groundTruth, classNum):

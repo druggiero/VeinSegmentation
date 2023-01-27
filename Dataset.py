@@ -102,7 +102,7 @@ class SegmentationDataset(Dataset):
 
         #sample = self.universalTransform(sample)
         #mask = self.universalTransform(mask)
-        maskNP = self.maskTransform(mask)
+        maskNP = self.maskTransform(mask, allClass=True)
 
         sampleTensor = TF.to_tensor(sample)
         #mask = TF.to_tensor(mask)
@@ -111,10 +111,12 @@ class SegmentationDataset(Dataset):
         #print("maskTensor type: !!!!!!!!!!! :  ", maskTensor.dtype)
         #testMTensor = TF.to_pil_image(maskTensor)
         #testMTensor.save("outputImages/sampleTensor.png")
+
+        
         return sampleTensor, maskTensor
 
     
-    def maskTransform(self, rawMask, oneHot = False):
+    def maskTransform(self, rawMask, oneHot = False, allClass = False):
         #custom transform to convert from RGB mask to single channel integer class labels.     
         #I'd like an extra flag to do classlabel -> one-hot encoding too. Just in case this is needed at some point (maybe with different loss functions?)
    
@@ -123,9 +125,17 @@ class SegmentationDataset(Dataset):
 
         #numpy is rgb, not bgr like opencv
         classLabelMask = np.zeros((self.cropHeight,self.cropWidth), dtype=np.uint8)
-        classLabelMask[np.where((rawMaskNP == [0,0,0]).all(axis=2))] = [0] #not Vein (actually redundant, it is already full of zeros)
-        classLabelMask[np.where((rawMaskNP == [255,0,255]).all(axis=2))] = [1] #lateral
-        classLabelMask[np.where((rawMaskNP == [255,128,0]).all(axis=2))] = [2] #not leaf
+        classLabelMask[np.where((rawMaskNP == [0,0,0]).all(axis=2))] = [0] #not Vein (actually redundant, it is already full of zeros), black
+        classLabelMask[np.where((rawMaskNP == [255,128,0]).all(axis=2))] = [1] #not leaf, orange
+        classLabelMask[np.where((rawMaskNP == [255,0,255]).all(axis=2))] = [2] #lateral, magenta
+
+        if allClass == True:
+            classLabelMask[np.where((rawMaskNP == [0,255,255]).all(axis=2))] = [3] #primary intermediates, cyan
+            classLabelMask[np.where((rawMaskNP == [255,255,255]).all(axis=2))] = [3] #'secondary' intermediates, white
+            classLabelMask[np.where((rawMaskNP == [0,255,0]).all(axis=2))] = [5] #small intermediates, green
+            classLabelMask[np.where((rawMaskNP == [0,0,255]).all(axis=2))] = [6] #transverse, blue
+            classLabelMask[np.where((rawMaskNP == [255,255,0]).all(axis=2))] = [7] #fusion/anastomosis, yellow
+        
 
         #classLabelMaskPIL = Image.fromarray(classLabelMask)
         #classLabelMaskPIL.save("outputImages/what.png")

@@ -21,7 +21,7 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
 
-    datasetFull = SegmentationDataset(rootDirectory = "TrainingPatches/")
+    datasetFull = SegmentationDataset(rootDirectory = "TrainingPatches")
 
     validationPercentage = 0.2
     validationSize = math.floor(len(datasetFull)*validationPercentage)
@@ -50,8 +50,8 @@ def main():
     print("Training SubSet size: ", len(trainSubset))
     print("Validation SubSet size: ", len(validationSubset))
 
-    trainingDataLoader = DataLoader(trainSubset, batch_size=11, shuffle=True)
-    validationDataLoader = DataLoader(validationSubset, batch_size=11, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
+    trainingDataLoader = DataLoader(trainSubset, batch_size=12, shuffle=True)
+    validationDataLoader = DataLoader(validationSubset, batch_size=12, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
 
     #Some code to output examples from training and validation set.
     ''' 

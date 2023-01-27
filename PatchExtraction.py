@@ -5,6 +5,8 @@ import os
 print("Patch Extraction")
 print("Taking leaf images and masks and breaking up into patches for training.")
 
+if not os.path.isdir("TrainingPatches"):
+    os.mkdir("TrainingPatches")
 
 if not os.path.isdir("TrainingPatches/Samples"):
     os.mkdir("TrainingPatches/Samples")
@@ -14,13 +16,13 @@ if not os.path.isdir("TrainingPatches/Masks"):
 #scale = 0.75 #will change once we are using scanner images... for scope this is fine
 scale = 1.0
 patchSize = 700
-overlap = 0 #rethink overlap here
+overlap = 0 #overlap 0 to prevent repeated areas in training set.
 
 
 
-dataDirectory = "C:\\Users\\CornEnthusiast\\Box\\SummerSet_LeafImages"  
-sampleDirectory = dataDirectory + "/RawScans"
-maskDirectory = dataDirectory + "/LateralMasks"
+dataDirectory = "C:\\Users\\CornEnthusiast\\Box\\LeafImages\\TrainingSets\\AllClass"
+sampleDirectory = dataDirectory + "/Samples"
+maskDirectory = dataDirectory + "/Masks"
 print("----------------------")        
 print("Data Directory: ", dataDirectory)
 print("Sample Directory: ", sampleDirectory)
@@ -72,18 +74,30 @@ for pair in pathPairs:
 
 
 
-    resizedImg = cv2.resize(img, resizeDimensions, interpolation = cv2.INTER_NEAREST) #used to have INTER_AREA, but this wasn't giving hard edges in scaled down patches
-    resizedMask = cv2.resize(mask, resizeDimensions, interpolation = cv2.INTER_NEAREST)
+    resizedImg = cv2.resize(img, resizeDimensions, interpolation = cv2.INTER_NEAREST) #confirm for yourself that this makes sense for sample image. def should be NEAREST for masks.
+    resizedMask = cv2.resize(mask, resizeDimensions, interpolation = cv2.INTER_NEAREST) #used to have INTER_AREA, but this wasn't giving hard edges in scaled down patches
 
-    print(img.shape)
+
+    #add remainder-sized white padding to handle image edges, label as orange (not-leaf) class 
+
+    paddingX = (patchSize - resizedImg.shape[1] % patchSize) 
+    paddingY = (patchSize  - resizedImg.shape[0] % patchSize)  
+
+    print(resizedImg.shape)
+
+    resizedImg = cv2.copyMakeBorder(resizedImg, 0, paddingY, 0, paddingX, cv2.BORDER_CONSTANT, value = (255,255,255))
+    resizedMask = cv2.copyMakeBorder(resizedMask, 0, paddingY, 0, paddingX, cv2.BORDER_CONSTANT, value = (0,128,255)) 
+    
+    print(resizedImg.shape)
+
 
     y1=0
     x1=0
 
 
-    while(y1<resizedImg.shape[0]-patchSize):
+    while(y1<=resizedImg.shape[0]-patchSize):
         x1 = 0
-        while(x1<resizedImg.shape[1]-patchSize):
+        while(x1<=resizedImg.shape[1]-patchSize):
             x2=x1+patchSize
             y2=y1+patchSize
 
