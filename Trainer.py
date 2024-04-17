@@ -5,7 +5,7 @@ import torch.optim as optim
 import torch.nn as nn
 import itertools
 from tqdm import tqdm
-from Utils import collapseNetworkProbs, labelsToColorMask
+from Utils import *
 import torchvision.transforms.functional as TF
 import numpy as np
 import math
@@ -13,28 +13,47 @@ import os
 import datetime
 
 class Trainer():
-    def __init__(self, network, trainDataLoader, validationDataLoader, device):
+    def __init__(self, network, trainDataLoader, validationDataLoader, device, compartment = False ):
         self.device = device
         self.network = network
-        self.optimizer = optim.Adam(network.parameters(), lr = 0.0004)
+        if(compartment):
+            learnRate = 0.00032
+        else:
+            learnRate = 0.0004
+        self.optimizer = optim.Adam(network.parameters(), lr = learnRate)
         self.trainingLoader = trainDataLoader
         self.validationLoader = validationDataLoader
-        self.classNum = 8
+        
+        self.comp = compartment
+        if (not compartment):
+            self.classNum = 7
+        else:
+            self.classNum = 4
+
         print("~Calculating Class Weights~\n")
         self.classWeights = self.calculateClassWeights(self.trainingLoader)
         print("\nTraining Class Weights:", self.classWeights, '\n')
         print("\nValidation Class Weights:", self.calculateClassWeights(self.validationLoader), '\n')
         self.lossFunction = nn.CrossEntropyLoss(weight=self.classWeights) 
 
-        
         startTime = datetime.datetime.now()
-        self.modelDir = startTime.strftime("%m.%d.%y_%I.%M%p")
+        self.timeStamp = startTime.strftime("%m.%d.%y_%I.%M%p")
 
-        if not os.path.isdir("SavedModels"):
-            os.mkdir("SavedModels")
-        os.mkdir("SavedModels/"+self.modelDir)
+        if(compartment):
+            self.modelDir = "SavedModels/Compartment/"
+            self.outImgDir = "OutputImages/Compartment"
+            self.modelName = "compartmentModel_"
+            self.labelsToMask = labelsToCompartmentMask
+        else:
+            self.modelDir  = "SavedModels/Vein/"
+            self.outImgDir = "OutputImages/Vein"
+            self.modelName="veinNetModel_"
+            self.labelsToMask = labelsToColorMask
 
-        self.trainingLog = open("SavedModels/"+ self.modelDir + "/TrainingLog.txt", "w+") #w+ is write+read mode. modelLogTemp.txt gets overwritten every training cycle 
+        os.makedirs(self.outImgDir, exist_ok=True)
+        os.makedirs(self.modelDir+self.timeStamp, exist_ok=True)
+
+        self.trainingLog = open(self.modelDir+ self.timeStamp + "/TrainingLog.txt", "w+") #w+ is write+read mode. modelLogTemp.txt gets overwritten every training cycle 
         self.trainingLog.write("Epoch"+"\t"+"InSampleLoss"+ "\t" + "OutSampleLoss" + "\t")
         self.trainingLog.write("InSamplePrecision" + "\t" + "OutSamplePrecision" + "\t")
         self.trainingLog.write("InSampleRecall " + "\t" + "OutSampleRecall " + "\t")
@@ -51,16 +70,13 @@ class Trainer():
         if train:
             #zero the gradient
             self.network.zero_grad() #should be the same as self.optimizer.zero_grad()
-
         
-
         modelOutputs = self.network(samples)
         #print(modelOutputs.dtype)
 
         #print("target batch? ", masks, masks.shape)
         #print("model Outputs !", modelOutputs, modelOutputs.shape)
 
-        #I think that maybe I have to get rid of the "channel" dimension for the target...
         #can use squeeze to remove all dimensions of 0
         unsq = False
         if(masks.size(0)==1):
@@ -114,15 +130,6 @@ class Trainer():
 
 
     def train(self):
-        #torch.backends.cudnn.deterministic = True
-        #torch.backends.cudnn.benchmark = False
-        #torch.use_deterministic_algorithms(True)
-
-        #torch.manual_seed(0)
-        #np.random.seed(0)
-        
-        #print(self.network.downConv1[0].weight[0])
-
         print("~STARTING METRICS~")
         startInMetrics, startInLoss = self.validate(evalTrainingSet=True)
         startOutMetrics, startOutLoss = self.validate()
@@ -141,7 +148,7 @@ class Trainer():
         self.trainingLog.writelines(["\n"])
         
         torch.set_grad_enabled(True) #enable the gradient
-        epochs = 50
+        epochs = 200
         for e in range(epochs):
             self.outputDummyImages(e) 
             self.network.train() #put network in train mode
@@ -201,9 +208,12 @@ class Trainer():
                 self.trainingLog.writelines([str(inSampleMetrics[i])+"\t", str(outSampleMetrics[i])+"\t"])
             self.trainingLog.writelines(["\n"])
 
+
             if(e>=6):
-                torch.save(self.network.state_dict(), "SavedModels/"+self.modelDir+"/veinNetModel_"+str(e+1).zfill(3)+".pt")
-                print("Saved " + "veinNetModel_"+str(e+1).zfill(3)+".pt")
+                torch.save(self.network.state_dict(), self.modelDir+self.timeStamp+"/"+self.modelName+str(e+1).zfill(3)+".pt")
+                print("Saved " + self.modelName+str(e+1).zfill(3)+".pt")
+
+            torch.cuda.empty_cache()
 
         
         self.outputDummyImages(epochs)
@@ -259,7 +269,7 @@ class Trainer():
             avgDice = self.getMetricAvg(batchMetricMats[4])
 
             avgValidationMetrics = [avgPrecision, avgRecall, avgPixelAcc, avgJaccard, avgDice]
-            avgValidationLoss = validationLossTotal  / len(self.validationLoader)
+            avgValidationLoss = validationLossTotal  / len(loader)
 
         '''
         print("VALIDATION RESULTS:")
@@ -284,20 +294,22 @@ class Trainer():
     def outputDummyImages(self, e):
         self.network.eval()
         with torch.no_grad():
-            for ind, img in enumerate(self.dummyImages[0:150]):
+            for ind, img in enumerate(self.dummyImages[0:200]):
                 dummyOut = self.network(img.to(self.device))[0]     
                 integerLabels = collapseNetworkProbs(dummyOut)
                 #fix this
                 #outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "train_dummy_"+ str(ind) +"_"+str(e)+".png")  
 
                 imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-                imgOutRGB = labelsToColorMask(imgOut)
-                if not os.path.isdir("OutputImages"):
-                    os.mkdir("OutputImages")
-                imgOutRGB.save("OutputImages/train_"+str(ind) +"_"+str(e)+".png")
-                if(e<1):
-                    TF.to_pil_image(img[0].detach().cpu()).save("OutputImages/train_"+str(ind) +"_sample.png")
 
+     
+                imgOutMask = self.labelsToMask(imgOut)
+                imgOutMask.save( self.outImgDir+ "/train_"+str(ind) +"_"+str(e)+".png")
+                if(e<1):
+                    if(self.comp):
+                        TF.to_pil_image(img[0].detach().cpu()).save( self.outImgDir+"/train_"+str(ind) +"_sample.png")
+                    else:
+                        TF.to_pil_image(img[0][0].detach().cpu()).save( self.outImgDir+"/train_"+str(ind) +"_sample.png")
 
 
     def calculateConfusionMatrix(self, prediction,  groundTruth, classNum):

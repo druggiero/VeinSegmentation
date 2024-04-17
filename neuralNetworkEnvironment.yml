@@ -1,9 +1,10 @@
 name: neuralNetwork
 channels:
   - defaults
-  - bioconda
   - conda-forge
+  - bioconda
   - pytorch
+  
 dependencies:
   - python=3.9
   - pytorch::pytorch
@@ -14,3 +15,5 @@ dependencies:
   - anaconda::tqdm
   - conda-forge::opencv
   - conda-forge::pandas
+  - conda-forge::albumentations
+  - conda-forge::torchmetrics

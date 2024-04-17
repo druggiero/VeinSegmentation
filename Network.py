@@ -3,13 +3,17 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torchvision.transforms.functional as TF
 
-import matplotlib as mpl
 from PIL import Image
 import numpy as np
 
 class VeinSegmentationUNet(nn.Module):
-    def __init__(self):
+    def __init__(self, compartment=False):
         super().__init__() #inheriting from nn.Module by running its __init__
+
+        if(compartment):
+            self.downConv1 = self.doubleConv(1, 64)
+        else:
+            self.downConv1 = self.doubleConv(1, 64) 
 
         self.downConv1 = self.doubleConv(1, 64)
         self.downConv2 = self.doubleConv(64, 128)
@@ -27,8 +31,11 @@ class VeinSegmentationUNet(nn.Module):
         self.upConv4 = nn.ConvTranspose2d(128, 64, 2, 2)   
         self.upDoub4 = self.doubleConv(128, 64)
         
-        #self.out = nn.Conv2d(64, 3, 1)  #outputs 3 channels...eventually will be more like 7
-        self.out = nn.Conv2d(64, 8, 1)  #outputs 3 channels...eventually will be more like 7
+        if (compartment):
+            classNum = 4
+        else:
+            classNum = 7
+        self.out = nn.Conv2d(64, classNum, 1)  #outputs one channel per class
 
 
     def doubleConv(self, inChannels, outChannels):
@@ -41,130 +48,34 @@ class VeinSegmentationUNet(nn.Module):
             nn.Conv2d(inChannels, outChannels, 3, 1, 1, bias=False, padding_mode ='replicate'), #inChans, outChans, kernelSize, stride, padding, bias (false b/c batchnorm)
             #using BatchNorm -- departure from paper. was published later
             nn.BatchNorm2d(outChannels),
-            nn.ReLU(inplace=True), #why the inplace?
+            nn.ReLU(inplace=True), #inplace saves memory
             nn.Conv2d(outChannels, outChannels, 3, 1, 1, bias=False, padding_mode = 'replicate'),
             nn.BatchNorm2d(outChannels),
             nn.ReLU(inplace=True)
         )
 
-
         return doubConv
 
     
     def forward(self, d): 
-
-        mpl.use("agg")
-        colorMap = mpl.cm.get_cmap('viridis')
-
         #Down Convolutions/Encoder:
         d1 = self.downConv1(d)
         d = F.max_pool2d(d1, (2,2)) #max_pool2d: kernel_size, is size of window to take max over. stride default value is kernel_size
-        
-
-        '''
-        dcopy  = d1.clone().detach()
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        dcopy[0] -=  dcopy[0].min() 
-        dcopy[0] /= dcopy[0].max()
-        
-
-
-        
-        for i in range(64):
-            #yesh = torch.clamp(dcopy[0][i], 0, 0.85)
-            #outy =  TF.to_pil_image(yesh.cpu())
-            outy =  TF.to_pil_image(dcopy[0][i].cpu())
-            outy = np.array(outy)
-            outy = colorMap(outy)
-            outy = np.uint8(outy * 255)
-            outy = Image.fromarray(outy)
-            outy.save("Infer/FeatureMaps/wtf_" +str(i).zfill(3) + ".png")
-        '''
-            
-        
+          
         d2 = self.downConv2(d)
         d = F.max_pool2d(d2, (2,2))     
-
-        '''
-        dcopy  = d2.clone().detach()
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-        dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-           
-
-        
-        for i in range(64):
-            outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
-            outy = np.array(outy)
-            outy = colorMap(outy)
-            outy = np.uint8(outy * 255)
-            outy = Image.fromarray(outy)
-            outy.save("Infer/FeatureMaps/wtf2_" +str(i).zfill(3) + ".png")
-        '''
-        
-
 
         d3 = self.downConv3(d)
         d = F.max_pool2d(d3, (2,2))
 
-        '''        
-        dcopy  = d3.clone().detach()
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-        dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-
-        
-        for i in range(64):
-            outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
-            outy = np.array(outy)
-            outy = colorMap(outy)
-            outy = np.uint8(outy * 255)
-            outy = Image.fromarray(outy)
-            outy.save("Infer/FeatureMaps/wtf3_" +str(i).zfill(3) + ".png")
-        '''
-
-
         d4 = self.downConv4(d)
         d = F.max_pool2d(d4, (2,2))
-
-
-        '''
-        dcopy  = d4.clone().detach()
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-        dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-
-
-        
-        for i in range(64):
-            outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
-            outy.save("Infer/FeatureMaps/wtf4_" +str(i).zfill(3) + ".png")
-        
-        '''
         
         d = self.downConv5(d)
 
         #Up Convolutions/Decoder:
-
-
         d = self.upConv1(d)
         d = self.upDoub1(torch.cat([d,d4], dim = 1)) #concatenate skip connection
-
-        '''
-        dcopy  = d.clone().detach()
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-        dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-
-        
-        for i in range(64):
-            outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
-            outy = np.array(outy)
-            outy = colorMap(outy)
-            outy = np.uint8(outy * 255)
-            outy = Image.fromarray(outy)
-            outy.save("Infer/FeatureMaps/wtfU_" +str(i).zfill(3) + ".png")
-        '''
 
         d = self.upConv2(d)
         d = self.upDoub2(torch.cat([d,d3], dim = 1))
@@ -172,51 +83,9 @@ class VeinSegmentationUNet(nn.Module):
         d = self.upConv3(d)
         d = self.upDoub3(torch.cat([d,d2], dim = 1))
 
-        '''
-        dcopy  = d.clone().detach()
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-        dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-
-        
-        for i in range(64):
-            outy =  TF.to_pil_image(dcopy[0][i].clone().detach().cpu())
-            outy = np.array(outy)
-            outy = colorMap(outy)
-            outy = np.uint8(outy * 255)
-            outy = Image.fromarray(outy)
-            outy.save("Infer/FeatureMaps/wtfU2_" +str(i).zfill(3) + ".png")
-        '''
-
         d = self.upConv4(d)  
         d = self.upDoub4(torch.cat([d,d1], dim = 1))
 
-        d = self.out(d)
+        d = self.out(d) 
 
-        '''
-        dcopy  = d.clone().detach()
-
-        #normalize between 0-1 (for image visualization purposes only!!) 
-        #dcopy[0] -=  dcopy[0].min() 
-        #dcopy[0] /= dcopy[0].max()
-        miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-        dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-
-     
-
-        
-        for i in range(8):
-            outy =  TF.to_pil_image(dcopy[0][i].cpu())
-            outy = np.array(outy)
-            outy = colorMap(outy)
-            outy = np.uint8(outy * 255)
-            outy = Image.fromarray(outy)
-            outy.save("Infer/FeatureMaps/wtfUEND_" +str(i).zfill(3) + ".png")
-        '''
-
-
-        #d = d.flatten(start_dim=1) #flattening to get proper linear input size
-        #print("Flattened size for linear layer input: ", d.shape)
-        #after doing this, got 190848)
-        
         return d

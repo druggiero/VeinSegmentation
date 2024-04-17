@@ -45,13 +45,13 @@ def main():
     '''
     trainSubset = trainSet
     validationSubset = validationSet
-
     
-    print("Training SubSet size: ", len(trainSubset))
-    print("Validation SubSet size: ", len(validationSubset))
-
-    trainingDataLoader = DataLoader(trainSubset, batch_size=12, shuffle=True)
-    validationDataLoader = DataLoader(validationSubset, batch_size=12, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
+    #print("Training SubSet size: ", len(trainSubset))
+    #print("Validation SubSet size: ", len(validationSubset))
+    
+    
+    trainingDataLoader = DataLoader(trainSubset, batch_size=18, shuffle=True)
+    validationDataLoader = DataLoader(validationSubset, batch_size=18, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
 
     #Some code to output examples from training and validation set.
     ''' 
@@ -65,23 +65,10 @@ def main():
     img.save("outputImages/ExampleTrainMask.png")
     '''
 
-    print("----------------------")
-    print("FINDING GPU")
-    print("----------------------")
-    print("Currently running CUDA Version: ", torch.version.cuda)
-    #pointing to our GPU if available
-    print("Device Count: ", torch.cuda.device_count())
-    if torch.cuda.is_available():
-        device = torch.device("cuda:0")
-        print("Running on GPU. Device: ", device)
-    else:
-        device = torch.device("cpu")
-        print("Running on CPU. Device: ", device)
-        
+    device = findGPU()
     #device = torch.device("cpu")
 
-    #Remember: [BxCxHxW]
-    #[Batch, Channel, Height, Width]
+    #Remember: [BxCxHxW]   ----   [Batch, Channel, Height, Width]
 
     '''
     torch.set_grad_enabled(False) #turn gradient off. just for testing purposes
