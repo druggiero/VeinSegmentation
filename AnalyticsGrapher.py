@@ -44,7 +44,7 @@ def createGraph(modelDir, compartment=False):
     outDices = []
 
     #stopAtEpoch = 85
-    stopAtEpoch = 150
+    stopAtEpoch = 300
 
     for line in fileLines[2:stopAtEpoch+2]: #start at 3rd line (ind 2) because 1st (ind 0) is column names, 2nd line (ind 1) are starting metrics (not ALWAYS helpful to graph those)
         if line != "":
@@ -74,97 +74,111 @@ def createGraph(modelDir, compartment=False):
             outDices.append(parseMetricStringDump(outDice))
             
     lossPlot, l_ax = plt.subplots(1, 1, num='Loss')
-    l_ax.plot(epochs, inLosses, label="In-Sample Loss")
-    l_ax.plot(epochs, outLosses, label="Out-Sample Loss")
+    l_ax.plot(epochs, inLosses, label="In-Sample Loss", linewidth=2)
+    l_ax.plot(epochs, outLosses, label="Out-Sample Loss", linewidth=2)
     l_ax.legend(loc=1)
     l_ax.set_xlabel("Epochs")
     l_ax.set_ylabel("Loss")
     l_ax.set_title("Loss over Training Epochs")
     #lossPlot.suptitle('Super title')
-    lossPlot.savefig("loss.pdf")
+
+    if(compartment==True):
+        lossPlot.savefig("Figures/loss_compartment.pdf")
+    else:
+        lossPlot.savefig("Figures/loss_vein.pdf")
 
 
     #inDiceClass = [d[0] for d in inDices]
     #print(inDiceClass)
 
     dicePlot, d_ax = plt.subplots(1,3, num="Dice", sharey = True)
-    dicePlot.tight_layout(pad=2.0)
-    d_ax[0].plot(epochs, [d[1] for d in inDices], label="In-Sample Avg Dice Coefficient")
-    d_ax[0].plot(epochs, [d[1] for d in outDices], label="Out-Sample Avg Dice Coefficient")
-    d_ax[0].set_title("In vs. Out-Sample Avg Dice Coefficient")
+    dicePlot.tight_layout(pad=1.5)
+    dicePlot.set_figwidth(24)
+    dicePlot.set_figheight(7)
+
+    d_ax[0].plot(epochs, [d[1] for d in inDices], label="In-Sample Avg Dice Coefficient", linewidth=2)
+    d_ax[0].plot(epochs, [d[1] for d in outDices], label="Out-Sample Avg Dice Coefficient", linewidth=2)
+    d_ax[0].set_title("In vs. Out-Sample Avg Dice Coefficient", fontsize=19)
     #d_ax[0].legend(bbox_to_anchor = (1,0), loc='lower left')
-    d_ax[0].set_xlabel("Epochs")
+    d_ax[0].set_xlabel("Epochs", fontsize = 17)
+    d_ax[0].tick_params(axis='both', which='major', labelsize=15)
+    #d_ax[0].legend(bbox_to_anchor = (0.45,0.15), loc="lower left")
+    d_ax[0].legend(loc=4, fontsize=14)
 
 
     if(compartment==False):
         
-        d_ax[1].plot(epochs, [d[0][0] for d in outDices], '#000000', label="Not Vein")
-        d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#FF8000' , label="Not Leaf")
-        d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#FF00FF', label="Laterals")
-        d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#00FFFF', label="Primary Intermediate")
-        #d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#00FFFF', label="Primary/Secondary Intermediates")
-        #d_ax[1].plot(epochs, [d[0][4] for d in outDices], '#FFFFFF', label="Secondary Intermediates")
-        d_ax[1].plot(epochs, [d[0][4] for d in outDices], '#00FF00', label="Small Intermediate")
-        d_ax[1].plot(epochs, [d[0][5] for d in outDices], '#0000FF', label="Transverse")
-        d_ax[1].plot(epochs, [d[0][6] for d in outDices], '#FFFF00', label="Fusion")
+        d_ax[1].plot(epochs, [d[0][0] for d in outDices], '#000000', label="Not Vein", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#FF8000' , label="Not Leaf", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#FF00FF', label="Laterals", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#00FFFF', label="Primary Intermediate", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][4] for d in outDices], '#00FF00', label="Small Intermediate", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][5] for d in outDices], '#0000FF', label="Transverse", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][6] for d in outDices], '#FFFF00', label="Fusion", linewidth=2)
 
-        d_ax[1].set_title("Out-Sample Dice Coefficient by Class")
+        d_ax[1].set_title("Out-Sample Dice Coefficient by Class", fontsize=19)
         d_ax[1].yaxis.set_tick_params(labelbottom=True)
-        d_ax[1].legend(bbox_to_anchor = (1,0), loc="lower left")
+        #d_ax[1].legend(bbox_to_anchor = (0.65,0.15), loc="lower left")
+        d_ax[1].legend(loc=4, fontsize=13)
         #d_ax[1].title.set_size(24)
         #d_ax[1].xaxis.label.set_size(20)
         #d_ax[1].yaxis.label.set_size(20)
-        d_ax[1].set_xlabel("Epochs")
-
+        d_ax[1].set_xlabel("Epochs", fontsize = 17)
+        d_ax[1].tick_params(axis='both', which='major', labelsize=15)
+     
         
-        d_ax[2].plot(epochs, [d[0][0] for d in inDices], '#000000', label="Not Vein")
-        d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#FF8000', label="Not Leaf")
-        d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#FF00FF', label="Lateral")
-        d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#00FFFF',  label="Primary Intermediate")
-        #d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#00FFFF',  label="Primary/Secondary Intermediates")
-        #d_ax[2].plot(epochs, [d[0][4] for d in inDices], '#FFFFFF', label="Secondary Intermediates")
-        d_ax[2].plot(epochs, [d[0][4] for d in inDices], '#00FF00', label="Small Intermediate")
-        d_ax[2].plot(epochs, [d[0][5] for d in inDices], '#0000FF', label="Transverse")
-        d_ax[2].plot(epochs, [d[0][6] for d in inDices], '#FFFF00', label="Fusion")
+        d_ax[2].plot(epochs, [d[0][0] for d in inDices], '#000000', label="Not Vein", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#FF8000', label="Not Leaf", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#FF00FF', label="Lateral", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#00FFFF',  label="Primary Intermediate", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][4] for d in inDices], '#00FF00', label="Small Intermediate", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][5] for d in inDices], '#0000FF', label="Transverse", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][6] for d in inDices], '#FFFF00', label="Fusion", linewidth=2)
+        d_ax[2].tick_params(axis='both', which='major', labelsize=15)
+        #d_ax[2].legend(bbox_to_anchor = (0.65,0.15), loc="lower left")
+        d_ax[2].legend(loc=4, fontsize=13)
+
 
 
     elif(compartment==True):
-        d_ax[1].plot(epochs, [d[0][0] for d in outDices], '#000000', label="Blade")
-        d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#646464' , label="Auricle")
-        d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#C8C8C8', label="Sheath")
-        d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#FFFFFF', label="Background")
+        d_ax[1].plot(epochs, [d[0][0] for d in outDices], '#000000', label="Blade", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][1] for d in outDices], '#646464' , label="Auricle", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][2] for d in outDices], '#C8C8C8', label="Sheath", linewidth=2)
+        d_ax[1].plot(epochs, [d[0][3] for d in outDices], '#FFFFFF', label="Background", linewidth=2)
 
-        d_ax[1].set_title("Out-Sample Dice Coefficient by Class")
+        d_ax[1].set_title("Out-Sample Dice Coefficient by Class", fontsize=19)
         d_ax[1].yaxis.set_tick_params(labelbottom=True)
-        d_ax[1].legend(bbox_to_anchor = (1,0), loc="lower left")
-        #d_ax[1].title.set_size(24)
         #d_ax[1].xaxis.label.set_size(20)
         #d_ax[1].yaxis.label.set_size(20)
-        d_ax[1].set_xlabel("Epochs")
+        d_ax[1].set_xlabel("Epochs", fontsize = 17)
+        d_ax[1].tick_params(axis='both', which='major', labelsize=15)
+        d_ax[1].legend(loc=4, fontsize=13)
 
+        d_ax[1].set_facecolor('#E3E3E3')
+        #d_ax[1].grid(False)
         
-        d_ax[2].plot(epochs, [d[0][0] for d in inDices], '#000000', label="Blade")
-        d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#646464', label="Auricle")
-        d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#C8C8C8', label="Sheath")
-        d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#FFFFFF',  label="Background")
+        d_ax[2].plot(epochs, [d[0][0] for d in inDices], '#000000', label="Blade", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][1] for d in inDices], '#646464', label="Auricle", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][2] for d in inDices], '#C8C8C8', label="Sheath", linewidth=2)
+        d_ax[2].plot(epochs, [d[0][3] for d in inDices], '#FFFFFF',  label="Background", linewidth=2)
+        d_ax[2].legend(loc=4, fontsize=13)
 
-        d_ax[1].set_facecolor("#93B2E8")
 
 
-    d_ax[2].set_title("In-Sample Dice Coefficient by Class")
+    d_ax[2].set_title("In-Sample Dice Coefficient by Class", fontsize=19)
     d_ax[2].yaxis.set_tick_params(labelbottom=True)
-
-    #d_ax[2].legend(loc="lower right")
-
-    d_ax[2].set_xlabel("Epochs")
+    d_ax[2].set_xlabel("Epochs", fontsize=17)
     
-    dicePlot.savefig("dice_plot.png")
+    if(compartment==True):
+        dicePlot.savefig("Figures/dice_plot_compartment.pdf")
+    else:
+        dicePlot.savefig("Figures/dice_plot_vein.pdf")
 
     #fig_2, axs_2 = plt.subplots(3, 4)
     #axs_2[2, 3].plot(range(100))
     #fig_2.suptitle('Figure 2')
 
-    plt.show()
+    #plt.show()
 
     '''
     ax1 = plt.subplot2grid((2,1), (0,0))
@@ -197,6 +211,5 @@ def parseMetricStringDump(metricString):
     metricString = ast.literal_eval(metricString)
     return metricString
 
-#createGraph("Vein/07.21.23_09.30PM")
-
-createGraph("Compartment/01.05.24_10.21PM", compartment=True)
+#createGraph("Compartment/04.19.24_05.39PM", compartment=True)
+createGraph("Vein/05.15.24_03.17PM")

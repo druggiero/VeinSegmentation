@@ -19,9 +19,10 @@ def main():
     
     veinNet = VeinSegmentationUNet().to(device)
 
-    modelDir = "07.21.23_09.30PM" 
-    epochStr = "074"
-    scale = 1.0
+    '''previous models'''
+    #modelDir = "07.21.23_09.30PM" 
+    #epochStr = "074"
+    #scale = 1.0
 
     #modelDir = "new_1.0_03.13.24_09.53PM"  
     #epochStr = "166"
@@ -34,39 +35,38 @@ def main():
 
     #modelDir = "new_04.04.24_09.29PM"
     #epochStr = "128"
+    #epochStr = "120"
+    #epochStr = "115"
+    #epochStr = "113"
     #scale = 1.0
 
+    #modelDir = "04.25.24_03.08PM"  
+    #epochStr = "142"
+    #scale = 0.75
+
+
+    modelDir = "05.15.24_03.17PM"
+    epochStr = "143"
+    scale = 0.75
 
     veinNet.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt"))
     veinNet.eval() # set to eval because some layers are set to train upon creation
 
- 
-
     compartmentModel = VeinSegmentationUNet(compartment=True).to(device)
-    #compartmentModelDir = "10.07.23_06.09PM"
-    #compartmentEpochStr = "075"
-    #compartmentModelDir = "10.11.23_06.58PM"
-    #compartmentEpochStr = "081"
-    #compartmentModelDir = "10.31.23_05.49PM"
-    #compartmentEpochStr = "091"
-
-    #compartmentModelDir = "12.18.23_08.44PM"  
-    #compartmentEpochStr = "090"
-
-    #compartmentModelDir = "12.19.23_02.18PM"  
-    #compartmentEpochStr = "082"
-
-    #compartmentModelDir = "12.19.23_06.35PM"  
-    #compartmentEpochStr = "088"
-
-    #compartmentModelDir = "01.01.24_08.12PM"
-    #compartmentEpochStr = "095"
 
     #compartmentModelDir = "01.05.24_10.21PM"
     #compartmentEpochStr = "139"
 
-    compartmentModelDir = "04.12.24_03.06PM"
-    compartmentEpochStr = "189"
+    compartmentModelDir = "04.19.24_05.39PM"
+    compartmentEpochStr = "164"
+    #compartmentEpochStr = "200"
+    #compartmentEpochStr = "193"
+    
+    #compartmentModelDir = "04.22.24_06.56PM"
+    #compartmentEpochStr = "179"
+
+    #compartmentModelDir = "04.23.24_07.50PM"
+    #compartmentEpochStr = "122"
 
     compartmentModel.load_state_dict(torch.load("SavedModels/Compartment/"+compartmentModelDir+"/compartmentModel_"+ compartmentEpochStr  +".pt"))
     compartmentModel.eval()
@@ -76,14 +76,14 @@ def main():
     sample = Image.open(sampPath).convert('L') 
     sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
     ogSize = [sampleTensor.shape[2],sampleTensor.shape[3]]
+
     with torch.no_grad(): 
         modelOutput = veinNet(sampleTensor)[0]
         compartmentOutput = compartmentModel(TF.resize(sampleTensor,[1152,2048],interpolation=TF.InterpolationMode.BILINEAR))[0]
 
     integerLabels = collapseNetworkProbs(modelOutput)
     compartmentLabels = collapseNetworkProbs(compartmentOutput)
-
-    
+ 
     imgOut = TF.to_pil_image(integerLabels.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
     imgOutRGB.save("Infer/testInferOut.png")
@@ -95,33 +95,40 @@ def main():
     compartmentRGB = labelsToCompartmentMask(compartmentOut)
     compartmentRGB.save("Infer/testInferOutCOMP.png")
 
-
     imageList = []
     
-    dataDirectory = "C:\\Users\\CornEnthusiast\\Box\\LeafImages\\Scans"
+    #dataDirectory = "D:\\Box\\LeafImages\\Scans"
+    #dataDirectory = "D:\\Box\\LeafImages\\penelope_leaves"
+    dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\PNGs"
     for family in os.listdir(dataDirectory):
         for file in os.listdir(dataDirectory + "\\" + family):
             if(file.endswith(".png")):
                 imageList.append(dataDirectory + "\\" + family + "\\" + file)
 
-
-    outputDirectory = "C:\\Users\\CornEnthusiast\\Box\\LeafImages\\OutputMasks"
+    outputDirectory = "D:\\Box\\LeafImages\\OutputMasks"
     outputDirectory += "\\"  + modelDir+"_"+epochStr
 
  
-    
     #targetting inference:
-    imagesToTest = ["0055_01_b.png", "0055_02_b.png", "0068_02_a.png", "0080_02_a.png", "0121_03_b.png","0121_01_a.png","0121_01_b.png",
-                    "0125_02_b.png", "0132_02_b.png", "0143_02_b.png", "0172_01_a.png",
-                    "0183_01_a.png", "0259_02_a.png", "0259_02_b.png", "0270_01_b.png", "0287_02_a.png",
-                    "0312_02_a.png", "0329_02_b.png", 
-                    "0335_02_b.png", "0354_03_a.png", "0364_01_a.png", "0423_01_b.png", "0451_02_a.png", "0451_03_a.png", 
-                    "0451_03_b.png", "0502_03_b.png", "0508_01_a.png", 
-                    "0515_03_a.png", "0526_01_a.png",
-                    "0551_03_b.png", "0573_03_a.png", "0613_01_a.png", "0895_02_b.png", "0915_01_a.png", 
-                    "0921_01_c.png", "0927_03_b.png", "1467_03_a.png", "1467_03_b.png", "1470_01_a.png", "1474_01_b.png",
+    imagesToTest = ["0055_01_b.png", "0055_02_b.png", "0068_02_a.png", "0080_02_a.png", 
+                    "0121_03_b.png", "0121_01_a.png", "0121_01_b.png",
+                    "0125_02_b.png", "0132_02_b.png", "0132_02_a.png", 
+                    "0132_03_b.png", "0143_02_b.png", "0171_02_a.png", "0171_02_b.png",
+                    "0172_01_a.png", "0182_01_b.png", "0182_02_a.png", "0183_01_a.png", "0249_02_b.png", "0259_02_a.png", "0259_02_b.png", 
+                    "0268_01_a.png", "0270_01_b.png", "0287_02_a.png",
+                    "0312_02_a.png", "0329_02_a.png", "0329_01_b.png", "0329_01_a.png",
+                    "0335_02_b.png", "0351_01_b.png", "0351_02_b.png", "0354_03_a.png", "0363_02_b.png", "0364_01_a.png",
+                    "0381_01_b.png", "0381_02_b.png", "0423_01_b.png", "0451_02_a.png", "0451_03_a.png", 
+                    "0451_03_b.png", "0502_03_b.png", "0508_01_a.png", "0508_01_b.png", 
+                    "0508_02_a.png", "0508_03_a.png", "0515_03_a.png", "0526_01_a.png",
+                    "0551_03_b.png", "0573_03_a.png", "0613_01_a.png", "0613_01_b.png", "0613_02_b.png",
+                    "0613_03_a.png", "0895_02_b.png", "0915_01_a.png", 
+                    "0921_01_c.png", "0927_03_b.png", "1467_03_a.png", "1467_03_b.png", 
+                    "1470_02_a.png", "1470_03_a.png", "1470_03_b.png", "1470_02_b.png",
+                    "1474_01_a.png", "1474_01_b.png", "1474_02_a.png", "1474_02_b.png", "1474_03_a.png","1474_03_b.png",
                     "1568_01_a.png", "1568_03_a.png", "1568_03_b.png", "1577_02_a.png",
                     "2536_01_a.png", "2536_26_a.png", "2546_02_a.png"]
+    
     '''
     imageList = []
    
@@ -129,9 +136,9 @@ def main():
         family = i.split("_")[0]
         print(family)
         imageList.append(dataDirectory + "\\" + family + "\\" + i)
-    '''
-    
- 
+        '''
+      
+     
     #inferring on full images:    
     #for i, inImg in enumerate(inferFullTestList):
     #for i, inImg in enumerate(["Infer/testInferR.png"]):
@@ -141,8 +148,8 @@ def main():
         family = imgName.split("_")[0]
 
         #first check if output mask for this model already exists.
-        #if not os.path.exists(outputDirectory +"/"+ family+"/"+ imgName+".png"):
-        if not os.path.exists(outputDirectory +"/"+ family+"/"+ imgName+"_compartments.png"):
+        if not os.path.exists(outputDirectory +"/"+ family+"/"+ imgName+".png"):
+        #if not os.path.exists(outputDirectory +"/"+ family+"/"+ imgName+"_compartments.png"):
             print("\nInfer: ", imgName)
             leafImg = cv2.imread(inImg, cv2.IMREAD_GRAYSCALE)
 
@@ -173,8 +180,8 @@ def main():
             os.makedirs(outputDirectory +"/"+ family, exist_ok=True)
             compartmentFinal.save(outputDirectory +"/"+ family+"/"+ imgName+"_compartments.png")
 
-            continue
-            slkdjflksdjfl
+            #continue
+            
             
             print("torch memory before clearing: ", torch.cuda.memory_allocated(0)/107374182.4) #1073741824 bytes in gibibyte
 
@@ -290,10 +297,8 @@ def main():
             del imgOut, imgOutRGB
 
             torch.cuda.empty_cache()
-       
 
             #output image highlighting confidence in prediction.
-
             #confOut = TF.to_pil_image(predictionScore2)
             #confOut.save(outputDirectory +"/"+ family+"/"+ imgName+"_"+"predicScore"+".png")
 

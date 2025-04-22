@@ -15,7 +15,7 @@ def activationMapping(model, device):
     os.makedirs("FeatureVisualization/ActivationMaps/", exist_ok=True)
 
     #### do activation mapping here...
-    sampPath = "FeatureVisualization/blade.png"
+    sampPath = "FeatureVisualization/blade_0.75.png"
     sample = Image.open(sampPath).convert('L') 
     sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
     print(sampleTensor.shape)
@@ -39,6 +39,9 @@ def activationMapping(model, device):
 
         model.requires_grad = False
         scores  = model.forward(sampleTensor)
+        integerLabels = collapseNetworkProbs(scores[0])
+        imgOutRGB = labelsToColorMask(TF.to_pil_image(integerLabels.detach().cpu()))
+        imgOutRGB.save("FeatureVisualization/ActivationMaps/output.png")
 
         mpl.use("agg")
         colorMap = mpl.cm.get_cmap('viridis')
@@ -69,15 +72,18 @@ def main():
     device = findGPU()
 
     model = VeinSegmentationUNet().to(device)
-    modelDir = "07.21.23_09.30PM"
-    epochStr = "074"
+    #modelDir = "07.21.23_09.30PM"
+    #epochStr = "074"
+
+    modelDir = "05.15.24_03.17PM"
+    epochStr = "143"
+
     model.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt"))
     model.eval() # set to eval because some layers are set to train upon creation
 
-    #activationMapping(model,device)
+    activationMapping(model,device)
 
-
-
+    sdfsdfsdf
 
     ## Deep-dream style Feature Viz:
     os.makedirs("FeatureVisualization/DeepDream/", exist_ok=True)
@@ -92,18 +98,21 @@ def main():
     #noiseTensor = sampleTensor
     saveTensor("FeatureVisualization/noise.png", noiseTensor)
 
+    noiseTensor = sampleTensor
 
     #record operations on the image tensor!
     noiseTensor.requires_grad_()
     #print("Image currently requires grad:", noiseTensor.requires_grad)
 
-    learningRate = 0.5
+    #learningRate = 0.5
+    learningRate = 0.4
 
     print("grad:", noiseTensor.grad)
     #noiseTensor.grad = torch.zeros(1,1,512,512)
 
     model.requires_grad = False # needed?
     jitter = torchvision.transforms.ColorJitter(brightness=0.05, contrast=0.1)
+
 
     for i in range(1800):
         scores  = model.forward(noiseTensor)
@@ -117,7 +126,8 @@ def main():
         # 5 - transverse, blue
         # 6 - fusion, yellow
 
-        objective = torch.mean(scores[0,6])
+        #objective = torch.mean(scores[0,4]) + torch.mean(scores[0,0])
+        objective = torch.mean(scores[0,4])
         objective.backward()
         
         #print("noiseTensor.grad:", noiseTensor.grad)
@@ -133,17 +143,16 @@ def main():
         #print(noiseTensor[0][0][0][0])
         with torch.no_grad():
             noiseTensor = noiseTensor.add(learningRate * dX)
-
-            #conversion to numpy array to then use the openCV bilateral Filtering function
-            noiseArray = np.asarray(noiseTensor.squeeze(0).squeeze(0).detach().cpu())
-            noiseArray = cv2.bilateralFilter(noiseArray, 1, 1, 1)
+ 
+            if(i%4==0):
+                #conversion to numpy array to then use the openCV bilateral Filtering function
+                noiseArray = np.asarray(noiseTensor.squeeze(0).squeeze(0).detach().cpu())
+                noiseArray = cv2.bilateralFilter(noiseArray, 1, 1, 1)
       
-            noiseTensor = TF.to_tensor(noiseArray).unsqueeze(0).to(device)
-
-            if(i%2==0):
-
+                noiseTensor = TF.to_tensor(noiseArray).unsqueeze(0).to(device)
                 noiseTensor = jitter(noiseTensor)
-
+          
+                
             #noiseAdd = torch.rand(1,1,512,512).to(device)/100
             #noiseTensor = noiseTensor + noiseAdd
 
@@ -153,7 +162,7 @@ def main():
         noiseTensor.requires_grad = True
 
 
-        if(i% 5==0):
+        if(i% 17 ==0):
             saveTensor("FeatureVisualization/DeepDream/noise_"+ str(i).zfill(5)+".png", noiseTensor)
             #print(scores)
             imgOut = TF.to_pil_image(integerLabels.detach().cpu())

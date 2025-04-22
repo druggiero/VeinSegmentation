@@ -35,7 +35,7 @@ for i, inImg in enumerate(imageList):
     
     if os.path.exists(compartmentImage ):
         print(inImg)
-        #os.rename(compartmentImage,  outputDirectory +"/"+ family+"/"+ imgName+"_compartments_LAST_VERSION.png")
+        #os.rename(compartmentImage,  outputDirectory +"/"+ family+"/"+ imgName+"_compartments.png")
         os.remove(compartmentImage)
     
         

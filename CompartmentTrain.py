@@ -18,7 +18,7 @@ import os
 Image.MAX_IMAGE_PIXELS = None #prevents DecompressionBombError w/ max image size
 
 def main():
-    datasetFull = CompartmentDataset(rootDirectory = "C:\\Users\\CornEnthusiast\\Box\\LeafImages\\TrainingSets\\Compartments")
+    datasetFull = CompartmentDataset(rootDirectory = "D:\\Box\\LeafImages\\TrainingSets\\Compartments")
 
     validationPercentage = 0.2
     validationSize = math.floor(len(datasetFull)*validationPercentage)
@@ -57,25 +57,7 @@ def main():
     device = findGPU()
     #device = torch.device("cpu")
 
-    #Remember: [BxCxHxW]   ----   [Batch, Channel, Height, Width]
-
-    '''
-    torch.set_grad_enabled(False) #turn gradient off. just for testing purposes
-    #Here we are passing through some dummy data to make sure the sizes check out ok.
-    dummies = []
-    for i in range(10):
-        dummyImg = validationSet.__getitem__(i)[0].unsqueeze(0)
-        dummyOut = veinNet(dummyImg.to(device))[0]     
-        integerLabels, confidenceTensor = collapseNetworkProbs(dummyOut)
-        outputImgPair(dummyImg[0], integerLabels.unsqueeze(0).detach().cpu(), "dummy_"+ str(i) +".png")  
-
-        imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-        #imgOut.save("outputImages/dummyOutInt.png")
-        imgOutRGB = labelsToColorMask(imgOut)
-        imgOutRGB.save("outputImages/dummyOutRGB_"+str(i) +".png")
-
-        dummies.append(dummyImg)
-    '''
+    #[BxCxHxW]   ----   [Batch, Channel, Height, Width]
 
     print("----------------------")
     print("TRAINING COMPARTMENT MODEL")
@@ -90,18 +72,6 @@ def main():
     print("----------------------")
     print("\nTraining Time:", round((endTime-startTime)/60, 4), "minutes")
 
-    '''
-    for ind, img in enumerate(dummies):
-        dummyOutPost = veinNet(img.to(device))[0]
-        integerLabels, confidenceTensor = collapseNetworkProbs(dummyOutPost)
-
-        outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "dummyPost_" + str(ind) +".png")
-
-        imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-        #imgOut.save("outputImages/dummyOutPostInt.png")
-        imgOutRGB = labelsToColorMask(imgOut)
-        imgOutRGB.save("outputImages/dummyOutPostRGB_" +str(ind) + ".png")
-    '''
 
     print("\nAll done!")
 

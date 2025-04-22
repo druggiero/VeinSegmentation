@@ -17,9 +17,9 @@ class Trainer():
         self.device = device
         self.network = network
         if(compartment):
-            learnRate = 0.00032
+            learnRate = 0.0003
         else:
-            learnRate = 0.0004
+            learnRate = 0.00035
         self.optimizer = optim.Adam(network.parameters(), lr = learnRate)
         self.trainingLoader = trainDataLoader
         self.validationLoader = validationDataLoader
@@ -148,7 +148,7 @@ class Trainer():
         self.trainingLog.writelines(["\n"])
         
         torch.set_grad_enabled(True) #enable the gradient
-        epochs = 200
+        epochs = 150
         for e in range(epochs):
             self.outputDummyImages(e) 
             self.network.train() #put network in train mode
@@ -220,20 +220,6 @@ class Trainer():
         self.validate()
         self.trainingLog.close()
 
-
-    '''
-    def validateChunk(self):
-        #maybe don't even bother with this? Could just evaluate full validation set each epoch. Why not?
-        #Porbably want to redo this... make validate Full an validate Chunk one function that takes size param
-        #validate on random(?) portion of validation set. Single batch.
-        #used during training to evaluate how well the system is working on the testing set.
-
-        validationBatch = iter(self.validationLoader).next()  #unsure if this is actually doing exactly what I want it to...is it random everytime? what happens if/when it runs out?
-        valImgs, valMasks = validationBatch
-        with torch.no_grad():
-            validationMetrics, validationLoss = self.forwardPass(valImgs.to(self.device), valMasks.to(self.device), train=False)
-        return validationMetrics, validationLoss
-    '''
 
     def validate(self, evalTrainingSet=False):  
         self.network.eval()

@@ -10,12 +10,12 @@ os.makedirs("TrainingPatches/Masks", exist_ok = True)
 #os.makedirs("TrainingPatches/Compartments", exist_ok = True)
 
 
-scale = 1.0
+scale =  0.75
 patchSize = 700
 overlap = 0 #overlap 0 to prevent repeated areas in training set.
 
 
-dataDirectory = "C:\\Users\\CornEnthusiast\\Box\\LeafImages\\TrainingSets\\AllClass"
+dataDirectory = "D:\\Box\\LeafImages\\TrainingSets\\AllClass"
 sampleDirectory = dataDirectory + "/Samples"
 maskDirectory = dataDirectory + "/Masks"
 print("----------------------")        
@@ -91,13 +91,10 @@ for pair in pathPairs:
     #resizedComp = cv2.copyMakeBorder(resizedComp, 0, paddingY, 0, paddingX, cv2.BORDER_CONSTANT, value = (255,255,255)) 
     
     
-
     print(resizedImg.shape)
-
 
     y1=0
     x1=0
-
 
     while(y1<=resizedImg.shape[0]-patchSize):
         x1 = 0
