@@ -59,17 +59,8 @@ def main():
 
     imageList = []
     
-    #dataDirectory = "D:\\Box\\LeafImages\\Scans"
-    #dataDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\PNGs"
-    #dataDirectory =  "D:\\Box\\LeafImages\\b73scpl45\\PNGs"
-    dataDirectory =  "D:\\Box\\LeafImages\\scpl45_insert_2026\\PNGs"
-    #dataDirectory = "D:\\Box\\LeafImages\\penelope_leaves"
-    #dataDirectory = "D:\\Box\\LeafImages\\lander\\pngs"
-    #dataDirectory = "D:\\Box\\LeafImages\\scpl45_f7\pngs"
-    #dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\pngs"
 
-    #dataDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\"
-    #dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
+    dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
 
 
     print("Here we go...")
@@ -79,20 +70,10 @@ def main():
             if(file.endswith(".png")):
                 imageList.append(dataDirectory + "\\" + family + "\\" + file)
 
-    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
-    #outputDirectory += "\\"  + modelDir+"_"+epochStr
-    #outputDirectory += "\\"  + "lander"
-    #outputDirectory += "\\"  + "scpl45_f7"
-    #outputDirectory += "\\"  + "brassinosteroid"
-    #outputDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\OutputMasks"
+   
+    outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
     
-    #outputDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\OutputMasks"
-    #outputDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\OutputMasks"
-    #outputDirectory = "D:\\Box\\LeafImages\\b73scpl45\\OutputMasks"
-    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
-    
-    outputDirectory = "D:\\Box\\LeafImages\\scpl45_insert_2026\\OutputMasks"
-
+  
       
     for i, inImg in enumerate(imageList):
 
