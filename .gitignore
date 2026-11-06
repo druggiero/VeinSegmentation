@@ -9,7 +9,29 @@
 /.vscode
 /__pycache__
 /Infer/
-/SavedModels/
+
+
+/SavedModels/*
+!/SavedModels/Vein/
+/SavedModels/Vein/*
+!/SavedModels/Vein/05.15.24_03.17PM/
+/SavedModels/Vein/05.15.24_03.17PM/*
+!/SavedModels/Vein/05.15.24_03.17PM/veinNetModel_143.zip
+
+
+!/SavedModels/Compartment/
+/SavedModels/Compartment/*
+!/SavedModels/Compartment/04.19.24_05.39PM/
+/SavedModels/Compartment/04.19.24_05.39PM/*
+!/SavedModels/Compartment/04.19.24_05.39PM/compartmentModel_164.zip
+
+
+/TrainingSets/*
+!/TrainingSets/Compartments
+/TrainingSets/Compartments/*
+!/TrainingSets/Compartments/Masks.zip
+!/TrainingSets/Compartments/Samples.zip.001
+!/TrainingSets/Compartments/Samples.zip.002
 
 
 /deprecated
