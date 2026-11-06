@@ -8,7 +8,6 @@ import numpy as np
 from tqdm import tqdm
 import cv2
 from Utils import *
-import random
 import os
 
 def main():
@@ -19,32 +18,6 @@ def main():
     
     veinNet = VeinSegmentationUNet().to(device)
 
-    '''previous models'''
-    #modelDir = "07.21.23_09.30PM" 
-    #epochStr = "074"
-    #scale = 1.0
-
-    #modelDir = "new_1.0_03.13.24_09.53PM"  
-    #epochStr = "166"
-    #scale = 1.0
-
-       
-    #modelDir = "new_0.75_03.15.24_12.46PM"  
-    #epochStr = "200"
-    #scale = 0.75
-
-    #modelDir = "new_04.04.24_09.29PM"
-    #epochStr = "128"
-    #epochStr = "120"
-    #epochStr = "115"
-    #epochStr = "113"
-    #scale = 1.0
-
-    #modelDir = "04.25.24_03.08PM"  
-    #epochStr = "142"
-    #scale = 0.75
-
-
     modelDir = "05.15.24_03.17PM"
     epochStr = "143"
     scale = 0.75
@@ -54,25 +27,14 @@ def main():
 
     compartmentModel = VeinSegmentationUNet(compartment=True).to(device)
 
-    #compartmentModelDir = "01.05.24_10.21PM"
-    #compartmentEpochStr = "139"
-
     compartmentModelDir = "04.19.24_05.39PM"
     compartmentEpochStr = "164"
-    #compartmentEpochStr = "200"
-    #compartmentEpochStr = "193"
-    
-    #compartmentModelDir = "04.22.24_06.56PM"
-    #compartmentEpochStr = "179"
-
-    #compartmentModelDir = "04.23.24_07.50PM"
-    #compartmentEpochStr = "122"
 
     compartmentModel.load_state_dict(torch.load("SavedModels/Compartment/"+compartmentModelDir+"/compartmentModel_"+ compartmentEpochStr  +".pt"))
     compartmentModel.eval()
 
     #have model run on one single patch:
-    sampPath = "Infer/testInfer.png"
+    sampPath = "Infer/TestCase.png"
     sample = Image.open(sampPath).convert('L') 
     sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
     ogSize = [sampleTensor.shape[2],sampleTensor.shape[3]]
@@ -86,8 +48,8 @@ def main():
  
     imgOut = TF.to_pil_image(integerLabels.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
-    imgOutRGB.save("Infer/testInferOut.png")
-
+    imgOutRGB.save("Infer/TestCaseOut.png")
+   
     print(compartmentLabels.size())
 
     compartmentLabels = TF.resize(compartmentLabels.unsqueeze(0),ogSize,interpolation=TF.InterpolationMode.NEAREST)
@@ -98,54 +60,46 @@ def main():
     imageList = []
     
     #dataDirectory = "D:\\Box\\LeafImages\\Scans"
+    #dataDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\PNGs"
+    #dataDirectory =  "D:\\Box\\LeafImages\\b73scpl45\\PNGs"
+    dataDirectory =  "D:\\Box\\LeafImages\\scpl45_insert_2026\\PNGs"
     #dataDirectory = "D:\\Box\\LeafImages\\penelope_leaves"
-    dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\PNGs"
+    #dataDirectory = "D:\\Box\\LeafImages\\lander\\pngs"
+    #dataDirectory = "D:\\Box\\LeafImages\\scpl45_f7\pngs"
+    #dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\pngs"
+
+    #dataDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\"
+    #dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
+
+
+    print("Here we go...")
+
     for family in os.listdir(dataDirectory):
         for file in os.listdir(dataDirectory + "\\" + family):
             if(file.endswith(".png")):
                 imageList.append(dataDirectory + "\\" + family + "\\" + file)
 
-    outputDirectory = "D:\\Box\\LeafImages\\OutputMasks"
-    outputDirectory += "\\"  + modelDir+"_"+epochStr
-
- 
-    #targetting inference:
-    imagesToTest = ["0055_01_b.png", "0055_02_b.png", "0068_02_a.png", "0080_02_a.png", 
-                    "0121_03_b.png", "0121_01_a.png", "0121_01_b.png",
-                    "0125_02_b.png", "0132_02_b.png", "0132_02_a.png", 
-                    "0132_03_b.png", "0143_02_b.png", "0171_02_a.png", "0171_02_b.png",
-                    "0172_01_a.png", "0182_01_b.png", "0182_02_a.png", "0183_01_a.png", "0249_02_b.png", "0259_02_a.png", "0259_02_b.png", 
-                    "0268_01_a.png", "0270_01_b.png", "0287_02_a.png",
-                    "0312_02_a.png", "0329_02_a.png", "0329_01_b.png", "0329_01_a.png",
-                    "0335_02_b.png", "0351_01_b.png", "0351_02_b.png", "0354_03_a.png", "0363_02_b.png", "0364_01_a.png",
-                    "0381_01_b.png", "0381_02_b.png", "0423_01_b.png", "0451_02_a.png", "0451_03_a.png", 
-                    "0451_03_b.png", "0502_03_b.png", "0508_01_a.png", "0508_01_b.png", 
-                    "0508_02_a.png", "0508_03_a.png", "0515_03_a.png", "0526_01_a.png",
-                    "0551_03_b.png", "0573_03_a.png", "0613_01_a.png", "0613_01_b.png", "0613_02_b.png",
-                    "0613_03_a.png", "0895_02_b.png", "0915_01_a.png", 
-                    "0921_01_c.png", "0927_03_b.png", "1467_03_a.png", "1467_03_b.png", 
-                    "1470_02_a.png", "1470_03_a.png", "1470_03_b.png", "1470_02_b.png",
-                    "1474_01_a.png", "1474_01_b.png", "1474_02_a.png", "1474_02_b.png", "1474_03_a.png","1474_03_b.png",
-                    "1568_01_a.png", "1568_03_a.png", "1568_03_b.png", "1577_02_a.png",
-                    "2536_01_a.png", "2536_26_a.png", "2546_02_a.png"]
+    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
+    #outputDirectory += "\\"  + modelDir+"_"+epochStr
+    #outputDirectory += "\\"  + "lander"
+    #outputDirectory += "\\"  + "scpl45_f7"
+    #outputDirectory += "\\"  + "brassinosteroid"
+    #outputDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\OutputMasks"
     
-    '''
-    imageList = []
-   
-    for i in imagesToTest:
-        family = i.split("_")[0]
-        print(family)
-        imageList.append(dataDirectory + "\\" + family + "\\" + i)
-        '''
+    #outputDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\b73scpl45\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
+    
+    outputDirectory = "D:\\Box\\LeafImages\\scpl45_insert_2026\\OutputMasks"
+
       
-     
-    #inferring on full images:    
-    #for i, inImg in enumerate(inferFullTestList):
-    #for i, inImg in enumerate(["Infer/testInferR.png"]):
     for i, inImg in enumerate(imageList):
 
         imgName = inImg.split("\\")[-1].split(".")[0]
         family = imgName.split("_")[0]
+
+        print(i, inImg)
 
         #first check if output mask for this model already exists.
         if not os.path.exists(outputDirectory +"/"+ family+"/"+ imgName+".png"):
@@ -160,16 +114,16 @@ def main():
             resizeDimensions = (newWidth,newHeight)
             resizedImg = cv2.resize(leafImg, resizeDimensions, interpolation = cv2.INTER_AREA)   
 
-            print("torch memory before compartment Mask: ", tuple(ti/1073741824 for ti in torch.cuda.mem_get_info()), torch.cuda.memory_allocated(0)/107374182.4)
+            #print("torch memory before compartment Mask: ", tuple(ti/1073741824 for ti in torch.cuda.mem_get_info()), torch.cuda.memory_allocated(0)/107374182.4)
 
             print("getting Compartment Mask...")
             leafTensor = TF.to_tensor(resizedImg).to(device).unsqueeze(0)
             originalSize = [leafTensor.shape[2],leafTensor.shape[3]]
-            print("og size", originalSize)
+            #print("og size", originalSize)
             compartmentModelInput = TF.resize(leafTensor,[1152,2048],interpolation=TF.InterpolationMode.BILINEAR)
             with torch.no_grad():
                 compartmentModelOutput = compartmentModel(compartmentModelInput)[0]
-            print(compartmentModelOutput.size())
+            #print(compartmentModelOutput.size())
             compartmentLabels = collapseNetworkProbs(compartmentModelOutput)
 
             print("resizing compartment...")
@@ -182,8 +136,7 @@ def main():
 
             #continue
             
-            
-            print("torch memory before clearing: ", torch.cuda.memory_allocated(0)/107374182.4) #1073741824 bytes in gibibyte
+            #print("torch memory before clearing: ", torch.cuda.memory_allocated(0)/107374182.4) #1073741824 bytes in gibibyte
 
             leafTensor = leafTensor.detach().cpu()
             compartmentModelOutput.detach().cpu()
@@ -195,12 +148,7 @@ def main():
             del compartmentModelInput
             del compartmentModelOutput
           
-            #continue
-
-            print("torch memory before clearing: ", torch.cuda.memory_allocated(0)/107374182.4) #1073741824 bytes in gibibyte
-
-            #make sure to add same padding technique to Patch Extraction as well to be consistent. 
-            #test with a weirdly sized patch, make sure it infers on entire thing.
+            #print("torch memory before clearing: ", torch.cuda.memory_allocated(0)/107374182.4) #1073741824 bytes in gibibyte
 
             #add an extra patch worth of white padding to handle inference at image edges. Will be removed before final image output
             paddingX = 512  
@@ -213,7 +161,7 @@ def main():
             #inferenceLoader = DataLoader(inferenceSet, batch_size=32, shuffle=False)
             inferenceLoader = DataLoader(inferenceSet, batch_size=12, shuffle=False)
 
-            numClasses = 7 #extract this from input somewhere
+            numClasses = 7 
 
             totalConfidenceMask = torch.zeros(numClasses, resizedImg.shape[0], resizedImg.shape[1]).to(device)
             patchCount = torch.zeros(resizedImg.shape[0], resizedImg.shape[1]).to(device) #patchCount will keep track of how many patches have overlapped a specific pixel (should be between 1 and 4)
@@ -235,19 +183,19 @@ def main():
                             totalConfidenceMask[c,y1:y2,x1:x2] = output[c] + totalConfidenceMask[c,y1:y2,x1:x2]
                         patchCount[y1:y2,x1:x2] = patchCount[y1:y2,x1:x2] + 1
 
+                        #code for outputting each patch as image:     
+                        '''       
+                        integerLabels = collapseNetworkProbs(output)
+                        #note: filename is y,x
+    
+                        scanOut = TF.to_pil_image(patches[ind].detach().cpu())
+                        scanOut.save("Infer/FullTest/PatchTest/Scan/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+"_scan"+".png")
 
-            #code for outputting each patch as image:            
-            #integerLabels = collapseNetworkProbs(modelOutput)
-            #note: filename is y,x
-            #cv2.imwrite("Infer/FullTest/PatchTest"+str(y1) +"," + str(x1)+"_"+inImg.split(".")[0]+".png",patch)
-
-            #imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-            #imgOutRGB = labelsToColorMask(imgOut)
-            #imgOutRGB.save("Infer/FullTest/PatchTest/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+".png")
-            
-            #imgOutpp = TF.to_pil_image(patchCount.detach().cpu())
-            #imgOutpp.save("Infer/FullTest/PatchTest/patchCount/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+".png")
-
+                        imgOut = TF.to_pil_image(integerLabels.detach().cpu())
+                        imgOutRGB = labelsToColorMask(imgOut)
+                        imgOutRGB.save("Infer/FullTest/PatchTest/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+".png")
+                
+                        '''
 
             #collapses scores into Integer labels
             #print(totalConfidenceMask[1, 256:512, 256:512])
@@ -256,7 +204,6 @@ def main():
             patchCount = patchCount.detach().cpu()
             avgConfidenceMask  = totalConfidenceMask/patchCount
             avgConfidenceMask = avgConfidenceMask.detach().cpu()
-
 
             del totalConfidenceMask, patchCount
 
@@ -313,6 +260,8 @@ class InferenceDataset(Dataset):
         print("Building Inference Dataset...")
         y1=0
         x1=0
+
+        x2,y2 = patchSize
       
         patchSize = 512
         overlap = 275

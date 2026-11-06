@@ -76,31 +76,14 @@ class CompartmentDataset(Dataset):
         
         #transforms   
         if(self.isTrainingSet):
-            #do augmenting flipping transformations here, watch out for weird randomized issues....
-            #print("I am the training set.")
-            randomRoll = torch.randint(99, (1,1)).item()
+            #do augmenting flipping transformations here
+            randomRoll = torch.randint(100, (1,1)).item()
             #print("RandomRoll:", randomRoll)
             if randomRoll<50:
-                #print("hflip")
                 sample = TF.hflip(sample)
                 mask = TF.hflip(mask)
 
-
-            #experimenting with other augmentations
-            '''
-            dualTransform = A.Compose([A.RandomRotate90(p=0.5)])
-            imageOnlyTransform = A.Compose([A.Blur(p=0.3), A.ColorJitter(brightness=0.5, p=0.5)])
-
-            sample = np.asarray(sample)
-            mask = np.asarray(mask)
-
-            transformed = dualTransform(image=sample, mask=mask)
-           
-            sample = imageOnlyTransform(image = transformed['image'])['image']
-            mask = transformed['mask']
-            '''
             #otherwise, leave images as they are.
-
 
         #sample = TF.resize(sample,[720,1280],interpolation=TF.InterpolationMode.BILINEAR) 
         #mask = TF.resize(mask,[720, 1280], interpolation=TF.InterpolationMode.NEAREST)
@@ -110,8 +93,6 @@ class CompartmentDataset(Dataset):
     
         #mask = TF.to_tensor(mask)
         maskTensor = torch.from_numpy(maskNP).unsqueeze(0) #unsqueeze to give superfluous 1 dim ([CxHxW])
-
-        testMTensor = TF.to_pil_image(maskTensor)
 
         #mask.save("compartmentMaskTest.png")
         #sample.save("compartmentSampleTest.png")

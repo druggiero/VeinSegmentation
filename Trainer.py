@@ -3,7 +3,6 @@ import torch
 from torch._C import device #?
 import torch.optim as optim
 import torch.nn as nn
-import itertools
 from tqdm import tqdm
 from Utils import *
 import torchvision.transforms.functional as TF
@@ -60,7 +59,6 @@ class Trainer():
         self.trainingLog.write("InSamplePixelAcc" + "\t" + "OutSamplePixelAcc" + "\t")
         self.trainingLog.write("InSampleJaccardInd" + "\t" + "OutSampleJaccardInd" + "\t")
         self.trainingLog.write("InSampleDiceCoeff" + "\t" + "OutSampleDiceCoeff" + "\n")
-
 
         self.dummyImages = []
         for i in range(len(self.validationLoader.dataset)):
@@ -120,8 +118,7 @@ class Trainer():
             #print("\nBatch confusion matrix: \n", batchConfusionMatrix)
             #calculating accuracy metrics across minibatch (probs validation minibatch)
             batchMetrics = self.calculateMetrics(batchConfusionMatrix)
-
-            
+ 
         if train:
             loss.backward()
             self.optimizer.step()
@@ -143,10 +140,10 @@ class Trainer():
             print(m) 
 
         self.trainingLog.writelines([str(0)+"\t" ,str(startInLoss.item())+"\t", str(startOutLoss.item())+"\t"])
-        for i in range(5):
+        for i in range(4):
             self.trainingLog.writelines([str(startInMetrics[i])+"\t", str(startOutMetrics[i])+"\t"])
-        self.trainingLog.writelines(["\n"])
-        
+        self.trainingLog.writelines([str(startInMetrics[4])+"\t", str(startOutMetrics[4])+"\n"])
+
         torch.set_grad_enabled(True) #enable the gradient
         epochs = 150
         for e in range(epochs):
@@ -204,10 +201,9 @@ class Trainer():
                 print(m) 
                      
             self.trainingLog.writelines([str(e+1)+"\t" ,str(inSampleLoss.item())+"\t", str(outSampleLoss.item())+"\t"])
-            for i in range(5):
+            for i in range(4):
                 self.trainingLog.writelines([str(inSampleMetrics[i])+"\t", str(outSampleMetrics[i])+"\t"])
-            self.trainingLog.writelines(["\n"])
-
+            self.trainingLog.writelines([str(inSampleMetrics[4])+"\t", str(outSampleMetrics[4])+"\n"])
 
             if(e>=6):
                 torch.save(self.network.state_dict(), self.modelDir+self.timeStamp+"/"+self.modelName+str(e+1).zfill(3)+".pt")
@@ -215,11 +211,9 @@ class Trainer():
 
             torch.cuda.empty_cache()
 
-        
         self.outputDummyImages(epochs)
         self.validate()
         self.trainingLog.close()
-
 
     def validate(self, evalTrainingSet=False):  
         self.network.eval()
@@ -276,19 +270,15 @@ class Trainer():
         avgMetric = [classAvg.tolist(), np.nansum(classAvg)/np.count_nonzero(~np.isnan(classAvg))] #[avg for each class, avg across all (ignoring nans)]
         return avgMetric
 
-
     def outputDummyImages(self, e):
         self.network.eval()
         with torch.no_grad():
             for ind, img in enumerate(self.dummyImages[0:200]):
                 dummyOut = self.network(img.to(self.device))[0]     
                 integerLabels = collapseNetworkProbs(dummyOut)
-                #fix this
-                #outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "train_dummy_"+ str(ind) +"_"+str(e)+".png")  
 
                 imgOut = TF.to_pil_image(integerLabels.detach().cpu())
 
-     
                 imgOutMask = self.labelsToMask(imgOut)
                 imgOutMask.save( self.outImgDir+ "/train_"+str(ind) +"_"+str(e)+".png")
                 if(e<1):
@@ -296,7 +286,6 @@ class Trainer():
                         TF.to_pil_image(img[0].detach().cpu()).save( self.outImgDir+"/train_"+str(ind) +"_sample.png")
                     else:
                         TF.to_pil_image(img[0][0].detach().cpu()).save( self.outImgDir+"/train_"+str(ind) +"_sample.png")
-
 
     def calculateConfusionMatrix(self, prediction,  groundTruth, classNum):
         confusionMatrix = np.zeros((classNum,classNum))
@@ -308,7 +297,6 @@ class Trainer():
                 #print("Checking:", predictedClass, actualClass, "    Summy:", sum)
                 confusionMatrix[predictedClass][actualClass] = sum
         return confusionMatrix.astype(int)
-
 
     def calculateMetrics(self, confusionMatrix):
 
@@ -326,17 +314,14 @@ class Trainer():
         #print("actualSums: \n", actualSums)
 
         total = np.sum(confusionMatrix)
-        #print(total , 512*512)
-
 
         for classNum in range(confusionMatrix.shape[0]):    
             #print("\n\nClass: ", classNum)       
             truePos = confusionMatrix[classNum][classNum] #class was predicted correctly
-            falsePos = predictedSums[classNum] - truePos #everytime class was predicted, but should have been something else
-            trueNeg = hitSums - truePos # everytime class was was correctly not predicted
-            falseNeg = actualSums[classNum] - truePos #everytime the class *should* have been predicted, but something else was predicted
+            falsePos = predictedSums[classNum] - truePos #every time class was predicted, but should have been something else
+            trueNeg = hitSums - truePos # every time class was was correctly not predicted
+            falseNeg = actualSums[classNum] - truePos #every time the class *should* have been predicted, but something else was predicted
     
-       
             #print("truePos:", truePos, "\nfalsePos:", falsePos, "\ntrueNeg:", trueNeg, "\nfalseNeg:", falseNeg)
 
             classPrecision = truePos / float(truePos + falsePos)
@@ -365,8 +350,7 @@ class Trainer():
        
         #Now that all the metrics for each class are calculated, average across classes and include in metric list entry
         #if a value for a particular class is NaN, ignore it when calculating the average across classes.
-        #Could alternatively set it to 1, but I am going to ignore it for now.
-        
+               
         precision = [precision,  np.nansum(precision)/np.count_nonzero(~np.isnan(precision))]
         #print("\nPrecision:", precision)
         recall = [recall, np.nansum(recall)/np.count_nonzero(~np.isnan(recall))]
@@ -376,9 +360,8 @@ class Trainer():
         jaccardIndex = [jaccardIndex, np.nansum(jaccardIndex)/np.count_nonzero(~np.isnan(jaccardIndex))]
         #print("JaccardIndex:", jaccardIndex)
         diceCoeff = [diceCoeff, np.nansum(diceCoeff)/np.count_nonzero(~np.isnan(diceCoeff))]
-        #print("DiceCoeff:", diceCoeff)
+        #print("Batch DiceCoeff:", diceCoeff)
         return [precision, recall, pixelAccuracy, jaccardIndex, diceCoeff]
-
 
     def calculateClassWeights(self, dataLoader):
         classPixelCounts = torch.zeros(self.classNum)

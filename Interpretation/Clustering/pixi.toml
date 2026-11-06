@@ -1,0 +1,14 @@
+[workspace]
+channels = ["conda-forge"]
+name = "umap_python"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+umap-learn = ">=0.5.7,<0.6"
+pillow = ">=11.2.1,<12"
+pandas = ">=2.2.3,<3"
+matplotlib = ">=3.10.3,<4"
+hdbscan = ">=0.8.39,<0.9"

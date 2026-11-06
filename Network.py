@@ -10,25 +10,20 @@ class VeinSegmentationUNet(nn.Module):
     def __init__(self, compartment=False):
         super().__init__() #inheriting from nn.Module by running its __init__
 
-        if(compartment):
-            self.downConv1 = self.doubleConv(1, 64)
-        else:
-            self.downConv1 = self.doubleConv(1, 64) 
-
         self.downConv1 = self.doubleConv(1, 64)
         self.downConv2 = self.doubleConv(64, 128)
         self.downConv3 = self.doubleConv(128, 256)
         self.downConv4 = self.doubleConv(256, 512)
         self.downConv5 = self.doubleConv(512, 1024)
         
-        #what other ways to do upconvs?
         self.upConv1 = nn.ConvTranspose2d(1024, 512, 2, 2)   #in_chans, out_chans, kernel, stride 
-        self.upDoub1 = self.doubleConv(1024, 512)
         self.upConv2 = nn.ConvTranspose2d(512, 256, 2, 2)   
-        self.upDoub2 = self.doubleConv(512, 256)
         self.upConv3 = nn.ConvTranspose2d(256, 128, 2, 2)   
-        self.upDoub3 = self.doubleConv(256, 128)
         self.upConv4 = nn.ConvTranspose2d(128, 64, 2, 2)   
+        
+        self.upDoub1 = self.doubleConv(1024, 512)
+        self.upDoub2 = self.doubleConv(512, 256)
+        self.upDoub3 = self.doubleConv(256, 128)
         self.upDoub4 = self.doubleConv(128, 64)
         
         if (compartment):
@@ -43,8 +38,7 @@ class VeinSegmentationUNet(nn.Module):
             #padding of one: same padding. This is departure from UNET paper, which uses valid conv.
             #to use 5x5 kernel, set kernel to 5 and padding to 2
             #to use 3x3 kernel, set kernel to 3 and padding to 1
-
-            #try padding_mode = 'replicate'
+            
             nn.Conv2d(inChannels, outChannels, 3, 1, 1, bias=False, padding_mode ='replicate'), #inChans, outChans, kernelSize, stride, padding, bias (false b/c batchnorm)
             #using BatchNorm -- departure from paper. was published later
             nn.BatchNorm2d(outChannels),
@@ -60,29 +54,22 @@ class VeinSegmentationUNet(nn.Module):
     def forward(self, d): 
         #Down Convolutions/Encoder:
         d1 = self.downConv1(d)
-        d = F.max_pool2d(d1, (2,2)) #max_pool2d: kernel_size, is size of window to take max over. stride default value is kernel_size
-          
+        d = F.max_pool2d(d1, (2,2)) #max_pool2d: kernel_size, is size of window to take max over. stride default value is kernel_size      
         d2 = self.downConv2(d)
         d = F.max_pool2d(d2, (2,2))     
-
         d3 = self.downConv3(d)
         d = F.max_pool2d(d3, (2,2))
-
         d4 = self.downConv4(d)
         d = F.max_pool2d(d4, (2,2))
-        
         d = self.downConv5(d)
 
         #Up Convolutions/Decoder:
         d = self.upConv1(d)
         d = self.upDoub1(torch.cat([d,d4], dim = 1)) #concatenate skip connection
-
         d = self.upConv2(d)
         d = self.upDoub2(torch.cat([d,d3], dim = 1))
-
         d = self.upConv3(d)
         d = self.upDoub3(torch.cat([d,d2], dim = 1))
-
         d = self.upConv4(d)  
         d = self.upDoub4(torch.cat([d,d1], dim = 1))
 

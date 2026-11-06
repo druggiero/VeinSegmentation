@@ -1,4 +1,3 @@
-#idea: a double network, one which works on patches and one which works on scaled down versions of whole images. 
 import cv2
 import os
 
@@ -9,11 +8,9 @@ os.makedirs("TrainingPatches/Samples", exist_ok = True)
 os.makedirs("TrainingPatches/Masks", exist_ok = True)
 #os.makedirs("TrainingPatches/Compartments", exist_ok = True)
 
-
 scale =  0.75
 patchSize = 700
 overlap = 0 #overlap 0 to prevent repeated areas in training set.
-
 
 dataDirectory = "D:\\Box\\LeafImages\\TrainingSets\\AllClass"
 sampleDirectory = dataDirectory + "/Samples"
@@ -26,7 +23,6 @@ print("Mask Directory: ", maskDirectory)
 samplePaths = []
 maskPaths = []   
 #compartmentPaths = []     
-
 
 for familyFolder in sorted(os.listdir(sampleDirectory)):  #looping through files in directories
     for file in sorted(os.listdir(sampleDirectory+"/" + familyFolder)):
@@ -48,11 +44,6 @@ pathPairs = zip(samplePaths, maskPaths)
 
 for pair in pathPairs:
     print(pair)
-
-    #inMask = "0012_01_a_mask.png"
-    #inImg = "0012_01_a.tif"
-
-    #inImg, inMask, inComp = pair
     inImg, inMask = pair
 
     print("Now Processing: ")
@@ -65,16 +56,13 @@ for pair in pathPairs:
     print(inImgName, inMaskName, )
 
     mask = cv2.imread(inMask, cv2.IMREAD_COLOR)
-    img = cv2.imread(inImg, cv2.IMREAD_COLOR) #why are you reading the img in as color? why not grayscale? what a mystery
+    img = cv2.imread(inImg, cv2.IMREAD_COLOR)
     #comp = cv2.imread(inComp, cv2.IMREAD_COLOR)
-
 
     newWidth = int(img.shape[1] * scale)
     newHeight = int(img.shape[0] * scale)
 
     resizeDimensions = (newWidth,newHeight)
-
-
 
     resizedImg = cv2.resize(img, resizeDimensions, interpolation = cv2.INTER_NEAREST) #confirm for yourself that this makes sense for sample image. def should be NEAREST for masks.
     resizedMask = cv2.resize(mask, resizeDimensions, interpolation = cv2.INTER_NEAREST) #used to have INTER_AREA, but this wasn't giving hard edges in scaled down patches
@@ -89,7 +77,6 @@ for pair in pathPairs:
     resizedImg = cv2.copyMakeBorder(resizedImg, 0, paddingY, 0, paddingX, cv2.BORDER_CONSTANT, value = (255,255,255))
     resizedMask = cv2.copyMakeBorder(resizedMask, 0, paddingY, 0, paddingX, cv2.BORDER_CONSTANT, value = (0,128,255)) 
     #resizedComp = cv2.copyMakeBorder(resizedComp, 0, paddingY, 0, paddingX, cv2.BORDER_CONSTANT, value = (255,255,255)) 
-    
     
     print(resizedImg.shape)
 

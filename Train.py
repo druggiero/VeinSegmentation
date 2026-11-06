@@ -15,13 +15,13 @@ import time
 import datetime
 import os
 
-import gc #I don't know why I was fussing with garbage collection...maybe to try and address memory errors?
+import gc
 
 def main():
     gc.collect()
     torch.cuda.empty_cache()
 
-    datasetFull = SegmentationDataset(rootDirectory = "TrainingPatches")
+    datasetFull = SegmentationDataset(rootDirectory = "TrainingPatches_0.75")
 
     validationPercentage = 0.2
     validationSize = math.floor(len(datasetFull)*validationPercentage)
@@ -34,22 +34,22 @@ def main():
     #https://stackoverflow.com/questions/51782021/how-to-use-different-data-augmentation-for-subsets-in-pytorch
     trainSet.dataset = deepcopy(datasetFull) #make copy
     trainSet.dataset.isTrainingSet = True
-
-    '''
+    
     #if you only want to use portion of data:
-    subSetSize = 600
+    '''
+    subSetSize = 60
     randInds = list(range(0,subSetSize ))
     randIndsV = list(range(0,int(subSetSize/4)))
     trainSubset = torch.utils.data.Subset(trainSet, randInds)
     validationSubset = torch.utils.data.Subset(validationSet, randIndsV)
+
+    print("Training SubSet size: ", len(trainSubset))
+    print("Validation SubSet size: ", len(validationSubset))
     '''
+
     trainSubset = trainSet
     validationSubset = validationSet
-    
-    #print("Training SubSet size: ", len(trainSubset))
-    #print("Validation SubSet size: ", len(validationSubset))
-    
-    
+
     trainingDataLoader = DataLoader(trainSubset, batch_size=18, shuffle=True)
     validationDataLoader = DataLoader(validationSubset, batch_size=18, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
 
