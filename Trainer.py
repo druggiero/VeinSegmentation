@@ -1,6 +1,6 @@
 from Network import VeinSegmentationUNet
 import torch
-from torch._C import device #?
+from torch._C import device 
 import torch.optim as optim
 import torch.nn as nn
 from tqdm import tqdm
@@ -40,12 +40,12 @@ class Trainer():
 
         if(compartment):
             self.modelDir = "SavedModels/Compartment/"
-            self.outImgDir = "OutputImages/Compartment"
+            self.outImgDir = "TrainingOutputImages/Compartment"
             self.modelName = "compartmentModel_"
             self.labelsToMask = labelsToCompartmentMask
         else:
             self.modelDir  = "SavedModels/Vein/"
-            self.outImgDir = "OutputImages/Vein"
+            self.outImgDir = "TrainingOutputImages/Vein"
             self.modelName="veinNetModel_"
             self.labelsToMask = labelsToColorMask
 
@@ -95,18 +95,7 @@ class Trainer():
                 sampleConfusionMatrix = self.calculateConfusionMatrix(integerLabels, masks[i], self.classNum)
                 #print("\nSample ConfusionMatrix: \n ", sampleConfusionMatrix)
 
-                '''                
-                outmask = labelsToColorMask(TF.to_pil_image(masks[i].detach().cpu()))
-                outmask.save("debugImages/dummyOutRGB_"+str(j) + str(b)+str(i)+".png")
-
-                imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-                #imgOut.save("outputImages/dummyOutInt.png")
-                imgOutRGB = labelsToColorMask(imgOut)
-                imgOutRGB.save("debugImages/train_dummyOutRGB_"+str(i) +".png")
-                TF.to_pil_image(samples[i].detach().cpu()).save("debugImages/train_dummyOutRGB_"+str(i) +"_sample.png")
-                labelsToColorMask(TF.to_pil_image(masks[i].detach().cpu())).save("debugImages/train_dummyOutRGB_"+str(i) +"_mask.png")
-                '''
-
+       
                 #sampleMetrics order: [precision, recall, pixelAccuracy, jaccardIndex, diceCoeff]
                 #sampleMetrics = self.calculateMetrics(sampleConfusionMatrix)
 

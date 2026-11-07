@@ -18,7 +18,7 @@ import os
 Image.MAX_IMAGE_PIXELS = None #prevents DecompressionBombError w/ max image size
 
 def main():
-    datasetFull = CompartmentDataset(rootDirectory = "D:\\Box\\LeafImages\\TrainingSets\\Compartments")
+    datasetFull = CompartmentDataset(rootDirectory = "TrainingSets\\Compartment")
 
     validationPercentage = 0.2
     validationSize = math.floor(len(datasetFull)*validationPercentage)

@@ -21,8 +21,7 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
 
-    datasetFull = SegmentationDataset(rootDirectory = "TrainingPatches_0.75")
-
+    datasetFull = SegmentationDataset(rootDirectory = "TrainingSets/TrainingPatches_0.75")
     validationPercentage = 0.2
     validationSize = math.floor(len(datasetFull)*validationPercentage)
     trainSet, validationSet = torch.utils.data.random_split(datasetFull,[len(datasetFull)-validationSize, validationSize])
@@ -53,40 +52,10 @@ def main():
     trainingDataLoader = DataLoader(trainSubset, batch_size=18, shuffle=True)
     validationDataLoader = DataLoader(validationSubset, batch_size=18, shuffle=False) #setting shuffle to False so it sees the exact same batches during each validation
 
-    #Some code to output examples from training and validation set.
-    ''' 
-    st, mt = trainSet.__getitem__(2)
-    outputImgPair(st,mt, "datasetOverwriteExampleTrain.png")
-    sv, mv = validationSet.__getitem__(0)
-    outputImgPair(sv, mv, "datasetOverwriteExampleValidation.png")
-
-    img = TF.to_pil_image(mt)
-    img = labelsToColorMask(img)
-    img.save("outputImages/ExampleTrainMask.png")
-    '''
-
     device = findGPU()
     #device = torch.device("cpu")
 
     #Remember: [BxCxHxW]   ----   [Batch, Channel, Height, Width]
-
-    '''
-    torch.set_grad_enabled(False) #turn gradient off. just for testing purposes
-    #Here we are passing through some dummy data to make sure the sizes check out ok.
-    dummies = []
-    for i in range(10):
-        dummyImg = validationSet.__getitem__(i)[0].unsqueeze(0)
-        dummyOut = veinNet(dummyImg.to(device))[0]     
-        integerLabels, confidenceTensor = collapseNetworkProbs(dummyOut)
-        outputImgPair(dummyImg[0], integerLabels.unsqueeze(0).detach().cpu(), "dummy_"+ str(i) +".png")  
-
-        imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-        #imgOut.save("outputImages/dummyOutInt.png")
-        imgOutRGB = labelsToColorMask(imgOut)
-        imgOutRGB.save("outputImages/dummyOutRGB_"+str(i) +".png")
-
-        dummies.append(dummyImg)
-    '''
 
     print("----------------------")
     print("TRAINING")
@@ -101,35 +70,7 @@ def main():
     print("----------------------")
     print("\nTraining Time:", round((endTime-startTime)/60, 4), "minutes")
 
-    '''
-    for ind, img in enumerate(dummies):
-        dummyOutPost = veinNet(img.to(device))[0]
-        integerLabels, confidenceTensor = collapseNetworkProbs(dummyOutPost)
-
-        outputImgPair(img[0], integerLabels.unsqueeze(0).detach().cpu(), "dummyPost_" + str(ind) +".png")
-
-        imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-        #imgOut.save("outputImages/dummyOutPostInt.png")
-        imgOutRGB = labelsToColorMask(imgOut)
-        imgOutRGB.save("outputImages/dummyOutPostRGB_" +str(ind) + ".png")
-    '''
-
     print("\nAll done!")
-
-
-def outputImg(tensor, name="outputImg.png"):
-    f = plt.figure(figsize=(4,3))
-    plt.imshow(tensor.permute(1,2,0))
-    plt.savefig("OutputImages/"+name)
-
-def outputImgPair(t1, t2, name="outputImgPair.png"):
-    f = plt.figure(figsize=(6,2.2))
-    f.add_subplot(1,2,1) #rows, cols, position of img.
-    plt.imshow(t1.permute(1,2,0))
-    f.add_subplot(1,2,2)
-    plt.imshow(t2.permute(1,2,0))
-    plt.savefig("OutputImages/"+name)
-  
 
 
 if __name__ == "__main__":

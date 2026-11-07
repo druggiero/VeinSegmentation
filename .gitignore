@@ -1,14 +1,10 @@
-/OutputImages
-/OutputImages_Scale1.0_70epochs
-/OutputImagesDiana
+/TrainingOutputImages
 /TrainingPatches_1.0
-/TrainingPatches_0.75
+
 /TrainingPatches
 /TrainingPatchesFigEx
-/deprecated
 /.vscode
 /__pycache__
-/Infer/
 
 
 /SavedModels/*
@@ -16,34 +12,39 @@
 /SavedModels/Vein/*
 !/SavedModels/Vein/05.15.24_03.17PM/
 /SavedModels/Vein/05.15.24_03.17PM/*
-!/SavedModels/Vein/05.15.24_03.17PM/veinNetModel_143.zip
+!/SavedModels/Vein/05.15.24_03.17PM/veinNetModel_143.zip.001
+!/SavedModels/Vein/05.15.24_03.17PM/veinNetModel_143.zip.002
+
 
 
 !/SavedModels/Compartment/
 /SavedModels/Compartment/*
 !/SavedModels/Compartment/04.19.24_05.39PM/
 /SavedModels/Compartment/04.19.24_05.39PM/*
-!/SavedModels/Compartment/04.19.24_05.39PM/compartmentModel_164.zip
+!/SavedModels/Compartment/04.19.24_05.39PM/compartmentModel_164.zip.001
+!/SavedModels/Compartment/04.19.24_05.39PM/compartmentModel_164.zip.002
 
 
 /TrainingSets/*
-!/TrainingSets/Compartments
-/TrainingSets/Compartments/*
-!/TrainingSets/Compartments/Masks.zip
-!/TrainingSets/Compartments/Samples.zip.001
-!/TrainingSets/Compartments/Samples.zip.002
+!/TrainingSets/Compartment
+/TrainingSets/Compartment/*
+!/TrainingSets/Compartment/Masks.zip
+!/TrainingSets/Compartment/Samples.zip.001
+!/TrainingSets/Compartment/Samples.zip.002
 
 
-/deprecated
-/MelissaLateralTest
-/OutputImages_3x3
-/OutputImages_5x5
-/OutputImages+0.75
-/OutputImages+1.0
-/FeatureVisualization/
-/Figures/
-/CorrelationAnalysis/
-/TraitExtremes/
+!/TrainingSets/TrainingPatches_0.75
+/TrainingSets/TrainingPatches_0.75/*
+!/TrainingSets/TrainingPatches_0.75/Masks.zip
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.001
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.002
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.003
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.004
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.005
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.006
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.007
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.008
+!/TrainingSets/TrainingPatches_0.75/Samples.zip.009
 
 
 /Interpretation/Clustering/*/AutoencoderOutputs
@@ -53,4 +54,9 @@
 /Interpretation/Clustering/Compartment/Models/
 
 /Interpretation/Visualizations/Vein/FeatureVisualization/old
-/Interpretation/Visualizations/
+
+/Interpretation/Visualizations/Vein/ActivationMaps
+
+/Interpretation/Visualizations/Compartment/ActivationMaps
+/Interpretation/Visualizations/Compartment/FeatureVisualization
+/Interpretation/Visualizations

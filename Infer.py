@@ -34,7 +34,7 @@ def main():
     compartmentModel.eval()
 
     #have model run on one single patch:
-    sampPath = "Infer/TestCase.png"
+    sampPath = "TestInfer.png"
     sample = Image.open(sampPath).convert('L') 
     sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
     ogSize = [sampleTensor.shape[2],sampleTensor.shape[3]]
@@ -48,20 +48,27 @@ def main():
  
     imgOut = TF.to_pil_image(integerLabels.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
-    imgOutRGB.save("Infer/TestCaseOut.png")
+    imgOutRGB.save("TestInferOut.png")
    
     print(compartmentLabels.size())
 
     compartmentLabels = TF.resize(compartmentLabels.unsqueeze(0),ogSize,interpolation=TF.InterpolationMode.NEAREST)
     compartmentOut = TF.to_pil_image(compartmentLabels.detach().cpu())
     compartmentRGB = labelsToCompartmentMask(compartmentOut)
-    compartmentRGB.save("Infer/testInferOutCOMP.png")
+    #compartmentRGB.save("TestInferOut_Compartment.png")
 
     imageList = []
-    
 
-    dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
+    #dataDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\PNGs"
+    #dataDirectory =  "D:\\Box\\LeafImages\\b73scpl45\\PNGs"
+    dataDirectory =  "D:\\Box\\LeafImages\\scpl45_insert_2026\\PNGs"
+    #dataDirectory = "D:\\Box\\LeafImages\\penelope_leaves"
+    #dataDirectory = "D:\\Box\\LeafImages\\lander\\pngs"
+    #dataDirectory = "D:\\Box\\LeafImages\\scpl45_f7\pngs"
+    #dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\pngs"
 
+    #dataDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\"
+    #dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
 
     print("Here we go...")
 
@@ -70,10 +77,20 @@ def main():
             if(file.endswith(".png")):
                 imageList.append(dataDirectory + "\\" + family + "\\" + file)
 
-   
-    outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
+    #outputDirectory += "\\"  + modelDir+"_"+epochStr
+    #outputDirectory += "\\"  + "lander"
+    #outputDirectory += "\\"  + "scpl45_f7"
+    #outputDirectory += "\\"  + "brassinosteroid"
+    #outputDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\OutputMasks"
     
-  
+    #outputDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\b73scpl45\\OutputMasks"
+    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
+    
+    outputDirectory = "D:\\Box\\LeafImages\\scpl45_insert_2026\\OutputMasks"
+
       
     for i, inImg in enumerate(imageList):
 
@@ -96,8 +113,7 @@ def main():
             resizedImg = cv2.resize(leafImg, resizeDimensions, interpolation = cv2.INTER_AREA)   
 
             #print("torch memory before compartment Mask: ", tuple(ti/1073741824 for ti in torch.cuda.mem_get_info()), torch.cuda.memory_allocated(0)/107374182.4)
-
-            print("getting Compartment Mask...")
+            print("Outputting Compartment Mask...")
             leafTensor = TF.to_tensor(resizedImg).to(device).unsqueeze(0)
             originalSize = [leafTensor.shape[2],leafTensor.shape[3]]
             #print("og size", originalSize)
@@ -107,7 +123,7 @@ def main():
             #print(compartmentModelOutput.size())
             compartmentLabels = collapseNetworkProbs(compartmentModelOutput)
 
-            print("resizing compartment...")
+            print("Resizing Compartment Mask...")
             compartmentLabels = TF.resize(compartmentLabels.unsqueeze(0),originalSize,interpolation=TF.InterpolationMode.NEAREST)
             compartmentLabels = TF.to_pil_image(compartmentLabels.detach().cpu())
             compartmentFinal = labelsToCompartmentMask(compartmentLabels)
@@ -116,12 +132,11 @@ def main():
             compartmentFinal.save(outputDirectory +"/"+ family+"/"+ imgName+"_compartments.png")
 
             #continue
-            
             #print("torch memory before clearing: ", torch.cuda.memory_allocated(0)/107374182.4) #1073741824 bytes in gibibyte
 
             leafTensor = leafTensor.detach().cpu()
-            compartmentModelOutput.detach().cpu()
-            compartmentModelInput.detach().cpu()
+            compartmentModelOutput = compartmentModelOutput.detach().cpu()
+            compartmentModelInput = compartmentModelInput.detach().cpu()
 
             del leafTensor
             del compartmentFinal
@@ -175,7 +190,6 @@ def main():
                         imgOut = TF.to_pil_image(integerLabels.detach().cpu())
                         imgOutRGB = labelsToColorMask(imgOut)
                         imgOutRGB.save("Infer/FullTest/PatchTest/"+str(y1).zfill(5) +"," + str(x1).zfill(5)+".png")
-                
                         '''
 
             #collapses scores into Integer labels
@@ -209,12 +223,6 @@ def main():
             #predictionScore = torch.nan_to_num(predictionScore, nan=0)  #only until we can fix patching so it hits edges and there are no NaN vals. It works, but is 0 really the lowest?
             miny, maxy =  predictionScore.min(), predictionScore.max() 
             #print("miny, maxy", miny, maxy)
-            
-            #val, ind = torch.kthvalue(torch.unique(predictionScore.flatten()), 2) #again, just a stopgap until we get a patch edge fix. this way it shouldn't pick 0 as the minimum...? 
-            #do we even know that all the predictionscores are even positive?
-            #print("val")
-            #miny = val  
-            #print(val)
 
             #print("miny maxy", miny, maxy)
             predictionScore2 = (predictionScore - miny)/(maxy-miny)
@@ -242,11 +250,12 @@ class InferenceDataset(Dataset):
         y1=0
         x1=0
 
-        x2,y2 = patchSize
-      
         patchSize = 512
         overlap = 275
 
+        x2 = patchSize
+        y2 = patchSize
+        
         while(y1<self.image.shape[0]-patchSize):
             x1 = 0
             while(x1<self.image.shape[1]-patchSize):
