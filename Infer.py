@@ -59,36 +59,18 @@ def main():
 
     imageList = []
 
-    #dataDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\PNGs"
-    #dataDirectory =  "D:\\Box\\LeafImages\\b73scpl45\\PNGs"
-    #dataDirectory =  "D:\\Box\\LeafImages\\scpl45_insert_2026\\PNGs"
-    dataDirectory =  "D:\\Box\\LeafImages\\InferTest\\"
-    #dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\pngs"
-
-    #dataDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\"
-    #dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
+  
+    dataDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\Scans"
 
     print("Here we go...")
-
     for family in os.listdir(dataDirectory):
         for file in os.listdir( os.path.join(dataDirectory, family)):
             if(file.endswith(".png")):
                 imageList.append(os.path.join(dataDirectory,family,file))
 
-    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
-    #outputDirectory += "\\"  + modelDir+"_"+epochStr
-    #outputDirectory += "\\"  + "scpl45_f7"
-    #outputDirectory += "\\"  + "brassinosteroid"
-    #outputDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\OutputMasks"
+    outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
     
-    #outputDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\OutputMasks"
-    #outputDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\OutputMasks"
-    #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
-    
-    outputDirectory = "D:\\Box\\LeafImages\\scpl45_insert_2026\\OutputMasks"
 
-    outputDirectory =  "D:\\Box\\LeafImages\\InferTest\\OutputMasks"
-      
     for i, inImg in enumerate(imageList):
 
         imgName = os.path.split(inImg)[1].split(".")[0]
@@ -172,10 +154,8 @@ def main():
             
                     for ind, output in enumerate(modelOutputs):
                         y1,y2,x1,x2 = [int(c) for c in coordinates[ind].tolist()]
-                        for c in range(numClasses):
-                            totalConfidenceMask[c,y1:y2,x1:x2] = output[c] + totalConfidenceMask[c,y1:y2,x1:x2]
+                        totalConfidenceMask[:,y1:y2,x1:x2] = output + totalConfidenceMask[:,y1:y2,x1:x2]
                         patchCount[y1:y2,x1:x2] = patchCount[y1:y2,x1:x2] + 1
-
                         #code for outputting each patch as image:     
                         '''       
                         integerLabels = collapseNetworkLogits(output)
@@ -259,9 +239,7 @@ class InferenceDataset(Dataset):
                 #print(self.coordinateList)
 
                 x1 = x2-overlap
-
             y1 = y2-overlap
-
 
     def __len__(self):
         return len(self.coordinateList)
