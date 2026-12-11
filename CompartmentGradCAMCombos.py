@@ -24,9 +24,8 @@ class2 = 2
 def gradCAMming(model, device):
     os.makedirs("Interpretation/Visualizations/Compartment/ActivationMaps/", exist_ok=True)
 
-    #probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/"
     #probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/artificial/"
-    probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/TestCaseB/"
+    probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/TestCase1/"
 
     clusterAssignments = pd.read_csv("Interpretation/Clustering/Compartment/clusters.csv")
 
@@ -70,7 +69,7 @@ def gradCAMming(model, device):
             def getActivation(name):
                 #the hook signature
                 def hook(model, input, output):
-                    activations[name] = output.detach()  #.detach() if you don't need the gradient
+                    activations[name] = output.detach()  
                 return hook
 
             gradients = {}
@@ -86,9 +85,8 @@ def gradCAMming(model, device):
             #note: activation maps are rectified (after ReLu)
 
             normActsWithinLayer = False
-            normGradsWithinLayer = False  #when 0-1, results in something resembling cluster class-combined cams??
-            HiRes = False
-
+            normGradsWithinLayer = False  
+      
             for j,layer in enumerate(layerList):
             
                 layerID = str(j)
@@ -136,16 +134,12 @@ def gradCAMming(model, device):
                 if(normGradsWithinLayer==True):
                     layerGradients = (((layerGradients - layerGradients.min())/(layerGradients.max()-layerGradients.min()))*(1 - -1)) - 1
 
-                if(HiRes==False):
-                    #normal GradCAM with average gradient weighting                                           
-                    layerGradientsAvg = torch.mean(layerGradients, dim=(1,2))
-                    layerGradientsAvg = layerGradientsAvg.unsqueeze(1).unsqueeze(2)
+                #normal GradCAM with average gradient weighting                                           
+                layerGradientsAvg = torch.mean(layerGradients, dim=(1,2))
+                layerGradientsAvg = layerGradientsAvg.unsqueeze(1).unsqueeze(2)
 
-                    weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
-                else:
-                    
-                    #pixel-wise gradient weighting (HiResCAM)
-                    weightedActivations = torch.mul(layerGradients, layerActivations)
+                weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
+                
 
                 if(scoreCombo=="softMaxWeighting"):
                     #ABS test:
@@ -203,8 +197,7 @@ def gradCAMming(model, device):
 
             clusterCAMs(probe, clusterList, weightedActivationsStorage, classNorm=False)
             clusterCAMs(probe, clusterList, weightedActivationsStorage, inverted=True, classNorm=False)
-            #clusterCAMs(probe, clusterList, weightedActivationsStorage, classNorm=True)
-            #clusterCAMs(probe, clusterList, weightedActivationsStorage, inverted=True, classNorm=True)
+
 
 
 def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, classNorm = False):

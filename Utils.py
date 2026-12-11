@@ -3,7 +3,7 @@ from PIL import Image
 import numpy as np
 import torchvision.transforms.functional as TF
 
-def collapseNetworkProbs(confidenceTensor):
+def collapseNetworkLogits(confidenceTensor):
     #use argmax on probabilityTensor logits to get indicies -- using dim = 0 to collapse Channel dimension
     integerIndicies = torch.argmax(confidenceTensor, dim=0)
 

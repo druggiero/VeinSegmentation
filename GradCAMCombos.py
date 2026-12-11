@@ -81,7 +81,7 @@ def gradCAMming(model, device):
                 hook = layer.register_forward_hook(getActivation( layerID ))
                 bhook = layer.register_full_backward_hook(saveGradients(layerID))
 
-                model.requires_grad = True
+             
                 scores  = model.forward(sampleTensor)
    
                 #softmax weighting

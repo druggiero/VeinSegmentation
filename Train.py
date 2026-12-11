@@ -2,24 +2,15 @@ import torch
 from Dataset import SegmentationDataset 
 from torch.utils.data import DataLoader
 from Network import VeinSegmentationUNet
-import matplotlib.pyplot as plt
-from torchvision import transforms
 import math
 from copy import deepcopy
-import numpy as np
-from PIL import Image
-import torchvision.transforms.functional as TF
 from Utils import *
 from Trainer import *
 import time
 import datetime
 import os
 
-import gc
-
 def main():
-    gc.collect()
-    torch.cuda.empty_cache()
 
     datasetFull = SegmentationDataset(rootDirectory = "TrainingSets/TrainingPatches_0.75")
     validationPercentage = 0.2

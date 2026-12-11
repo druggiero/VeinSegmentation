@@ -94,10 +94,11 @@ def main():
     sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
 
     noiseTensor = torch.rand(1,1,512,512, requires_grad=True).to(device)
+    noiseTensor = sampleTensor
     #print("Image currently requires grad:", noiseTensor.requires_grad)
 
     startingOutput = model.forward(noiseTensor)
-    integerLabels = collapseNetworkProbs(startingOutput[0])
+    integerLabels = collapseNetworkLogits(startingOutput[0])
     imgOut = TF.to_pil_image(integerLabels.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
     imgOutRGB.save("Interpretation/Visualizations/Vein/FeatureVisualization/scores_"+ str(0).zfill(5)+".png")
@@ -112,6 +113,7 @@ def main():
 
     print("grad:", noiseTensor.grad)
 
+    #TEST WITHOUT THIS 12/10
     model.requires_grad = False # needed?
 
     outputDir = "Interpretation/Visualizations/Vein/FeatureVisualization/"
@@ -305,10 +307,10 @@ def main():
 
     '''cluster exploration:'''
     #all layers combined, cluster0
-    deepDream(model, device=device, noiseTensor=noiseTensor, outputDir=outputDir+"/Clusters/0", filterCoords=filterCoordsCluster0, learningRate = 0.2, scalingPeriod = 15)
+    #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir=outputDir+"/Clusters/0", filterCoords=filterCoordsCluster0, learningRate = 0.2, scalingPeriod = 15)
 
     #all layers combined, cluster1
-    deepDream(model, device=device, noiseTensor=noiseTensor, outputDir=outputDir+"/Clusters/1", filterCoords=filterCoordsCluster1, learningRate = 0.2, scalingPeriod = 15)
+    #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir=outputDir+"/Clusters/1", filterCoords=filterCoordsCluster1, learningRate = 0.2, scalingPeriod = 15)
 
     #all layers combined, fullModel
     #deepDream(model, device=device, noiseTensor=noiseTensor,outputDir=outputDir+"/Clusters/FullModel", filterCoords=filterCoordsAll, learningRate = 0.2, scalingPeriod = 15)
@@ -330,14 +332,12 @@ def main():
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/P5", filterCoords=filterCoordsP5, learningRate = 0.2, scalingPeriod = 15)
 
     '''nix code perhaps'''
-    #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Black", filterCoords=filterCoordsBlack, learningRate = 0.2, scalingPeriod = 15)
-    #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/White", filterCoords=filterCoordsWhite, learningRate = 0.2, scalingPeriod = 15)
-    #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Stripes_H", filterCoords=filterCoordsHStripes, learningRate = 0.2, scalingPeriod = 15)
-    #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Stripes_V", filterCoords=filterCoordsVStripes, learningRate = 0.2, scalingPeriod = 15)
 
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Lateral", filterCoords=filterCoordsLateral, learningRate = 0.2, scalingPeriod = 15)
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Small", filterCoords=filterCoordsSmall, learningRate = 0.2, scalingPeriod = 15)
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Intermediate", filterCoords=filterCoordsIntermediate, learningRate = 0.2, scalingPeriod = 15)
+    
+    deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/SmallBeaver", filterCoords=filterCoordsSmall, learningRate = 0.2, scalingPeriod = 15)
 
     
     '''class output layer'''
@@ -393,7 +393,7 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
                 hook = layer.register_forward_hook(getActivation('comp'))
 
                 scores = model.forward(noiseTensor)
-                integerLabels = collapseNetworkProbs(scores[0])
+                integerLabels = collapseNetworkLogits(scores[0])
 
                 layerActivations = activations['comp']
 
@@ -447,7 +447,8 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
 
         #print(noiseTensor[0][0][0][0])
 
-        if(i% 19 == 0):
+        if(i% 19 == 0):   #for network component images
+        #if(i% 3 == 0): #for beaver animation
             saveTensor(outputDir+"/noise_"+ str(i).zfill(5)+".png", noiseTensor)
             #print(scores)
             imgOut = TF.to_pil_image(integerLabels.detach().cpu())
@@ -457,7 +458,6 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
             print("iteration:", i)
             print("LR:", learningRate)
             print("score:", objective)
-
 
         with torch.no_grad():
             noiseTensor = noiseTensor.add(learningRate * dX)
@@ -485,28 +485,17 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
             #noiseTensor = noiseTensor + noiseAdd
 
         #print(noiseTensor[0][0][0][0])
-
-        #print(noiseTensor)
         noiseTensor.requires_grad = True
 
         if(i%19==0):
             learningRate = learningRate - (learningRate/90)
          
-
     print("Best Image Iteration: ", bestImageIteration, " Best Objective Score:", bestObjective)
     saveTensor(outputDir +"/bestImage_"+ str(bestImageIteration).zfill(5)+".png", bestImage)
     imgOut = TF.to_pil_image(bestImageScore.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
     imgOutRGB.save(outputDir +"/bestImageScore_"+ str(bestImageIteration).zfill(5)+".png")
     
-    #cc = torchvision.transforms.CenterCrop(512)
-    '''
-    cc = torchvision.transforms.CenterCrop(256)
-    saveTensor(outputDir + "/bestImageCrop_"+ str(bestImageIteration).zfill(5)+".png", cc(bestImage))
-    imgOut = TF.to_pil_image(cc(bestImageScore).detach().cpu())
-    imgOutRGB = labelsToColorMask(imgOut)
-    imgOutRGB.save(outputDir + "/bestImageCropScore_"+ str(bestImageIteration).zfill(5)+".png")
-    '''
 
 if __name__=="__main__":
     main() 

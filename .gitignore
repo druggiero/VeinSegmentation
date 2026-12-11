@@ -5,7 +5,7 @@
 /TrainingPatchesFigEx
 /.vscode
 /__pycache__
-
+/Deprecated/
 
 /SavedModels/*
 !/SavedModels/Vein/

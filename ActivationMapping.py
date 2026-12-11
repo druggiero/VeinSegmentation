@@ -1,26 +1,32 @@
 import torch
 from Network import VeinSegmentationUNet
 from PIL import Image
-import cv2
 from Utils import *
 import numpy as np
 import os
 import torchvision.transforms.functional as TF
 import matplotlib as mpl
 
+artificial = False
+
 def activationMapping(model, device):
     os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/", exist_ok=True)
 
-    probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/0.75_512x512/"
-    #probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/artificial/"
+    if(artificial==False):
+        probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/0.75_512x512/"
+    else:
+        probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/artificial/"
+
+    mpl.use("agg")
 
     for probe in os.listdir(probeDir):
-        if(not os.path.isdir(probe)):
+        if(not os.path.isdir(probeDir+probe)):
             print("Processing activation probe:", probe)
             os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/probe_"+probe.split(".")[0], exist_ok=True)
             
             sample = Image.open(probeDir+probe).convert('L') 
             sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
+
 
             #do activation mapping here
 
@@ -43,7 +49,6 @@ def activationMapping(model, device):
             netMax = 0
             for j,layer in enumerate(layerList):
                 hook = layer.register_forward_hook(getActivation('comp'))
-                model.requires_grad = False
                 scores  = model.forward(sampleTensor)
                 dcopy = activations['comp']
                 #min-max normalize between 0-1 
@@ -55,53 +60,50 @@ def activationMapping(model, device):
                 hook.remove()
             '''
 
-            for j,layer in enumerate(layerList):
-        
-                hook = layer.register_forward_hook(getActivation('comp'))
+            with torch.no_grad():
+                for j,layer in enumerate(layerList):
+            
+                    hook = layer.register_forward_hook(getActivation('comp'))
+                    scores  = model.forward(sampleTensor)
+                    integerLabels = collapseNetworkLogits(scores[0])
+                    imgOutRGB = labelsToColorMask(TF.to_pil_image(integerLabels.detach().cpu()))
+                    imgOutRGB.save("Interpretation/Visualizations/Vein/ActivationMaps/output_"+probe)
 
-                model.requires_grad = False
-                scores  = model.forward(sampleTensor)
-                integerLabels = collapseNetworkProbs(scores[0])
-                imgOutRGB = labelsToColorMask(TF.to_pil_image(integerLabels.detach().cpu()))
-                imgOutRGB.save("Interpretation/Visualizations/Vein/ActivationMaps/output_"+probe)
+                    #colorMap = mpl.cm.get_cmap('viridis')
 
-                mpl.use("agg")
-                #colorMap = mpl.cm.get_cmap('viridis')
+                    dcopy = activations['comp']
+                    print(dcopy.shape[1])
 
-                dcopy = activations['comp']
-                print(dcopy.shape[1])
+                    #min-max normalize between 0-1
+                    #note that this normalization is calculated over all maps in the *layer*, not entire network
+                    miny, maxy =  dcopy[0].min(), dcopy[0].max() 
+                    normalizedMap = (dcopy[0] - miny)/((maxy-miny).clamp(min=1e-8))
 
-                #min-max normalize between 0-1
-                #note that this normalization is calculated over all maps in the *layer*, not entire network
-                miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-                dcopy[0] = (dcopy[0] - miny)/(maxy-miny)
-                
-                #print(miny,maxy)
-                #print(dcopy[0].min(), dcopy[0].max()) 
-                #print(torch.where(dcopy[0]>0.99))
-                os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/probe_"+probe.split(".")[0]+"/"+str(j), exist_ok=True)
+                    #print(dcopy[0].min(), dcopy[0].max()) 
+                    #print(torch.where(dcopy[0]>0.99))
+                    os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/probe_"+probe.split(".")[0]+"/"+str(j), exist_ok=True)
 
-                for i in range(dcopy.shape[1]):
-                    outy =  TF.to_pil_image(dcopy[0][i].cpu())
-                    #if outputting a colormapped image (like viridis): 
-                    #outy = np.array(outy)
-                    #outy = colorMap(outy)
-                    #outy = np.uint8(outy * 255)
-                    #outy = Image.fromarray(outy)
-                    outy.save("Interpretation/Visualizations/Vein/ActivationMaps/probe_"+probe.split(".")[0]+"/"+str(j)+"/"+str(j)+"_"+str(i).zfill(4) + ".png")   
-                hook.remove()
+                    for i in range(dcopy.shape[1]):
+                        outy =  TF.to_pil_image(normalizedMap[i].cpu())
+                        #if outputting a colormapped image (like viridis): 
+                        #outy = np.array(outy)
+                        #outy = colorMap(outy)
+                        #outy = np.uint8(outy * 255)
+                        #outy = Image.fromarray(outy)
+                        outy.save("Interpretation/Visualizations/Vein/ActivationMaps/probe_"+probe.split(".")[0]+"/"+str(j)+"/"+str(j)+"_"+str(i).zfill(4) + ".png")   
+                    hook.remove()
+                    
 
 def main():
     print("Activation Mapping for Vein Model")
     device = findGPU()
-
     model = VeinSegmentationUNet().to(device)
 
     #0.75 scale vein model used for GWAS inference
     modelDir = "05.15.24_03.17PM"
     epochStr = "143"
 
-    model.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt"))
+    model.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt", map_location=device))
     model.eval() # set to eval because some layers are set to train upon creation
 
     activationMapping(model,device)

@@ -118,7 +118,7 @@ def main():
     #print("Image currently requires grad:", noiseTensor.requires_grad)
 
     startingOutput = model.forward(noiseTensor)
-    integerLabels = collapseNetworkProbs(startingOutput[0])
+    integerLabels = collapseNetworkLogits(startingOutput[0])
     imgOut = TF.to_pil_image(integerLabels.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
     imgOutRGB.save("Interpretation/Visualizations/Compartment/FeatureVisualization/scores_"+ str(0).zfill(5)+".png")
@@ -323,7 +323,7 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
             hook = layer.register_forward_hook(getActivation('comp'))
 
             scores = model.forward(noiseTensor)
-            integerLabels = collapseNetworkProbs(scores[0])
+            integerLabels = collapseNetworkLogits(scores[0])
 
             layerActivations = activations['comp']
 

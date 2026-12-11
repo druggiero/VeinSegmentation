@@ -1,16 +1,10 @@
 #Dataset class for working within the PyTorch DataLoader framework.
 import os
 from torch.utils.data import Dataset 
-from torchvision import io
-from torchvision import transforms
 import torch
 import torchvision.transforms.functional as TF
 from PIL import Image
-import numpy as np
-import matplotlib as plt
 from Utils import *
-
-import albumentations as A
 
 class SegmentationDataset(Dataset):
     
@@ -65,7 +59,8 @@ class SegmentationDataset(Dataset):
 
         #transforms   
         if(self.isTrainingSet):
-            #do augmenting flipping transformations here, watch out for weird randomized issues....
+            #do augmenting flipping transformations here
+            
             #print("I am the training set.")
             randomRoll = torch.randint(100, (1,1)).item()
             #print("RandomRoll:", randomRoll)
@@ -85,6 +80,7 @@ class SegmentationDataset(Dataset):
                 mask = TF.hflip(TF.vflip(mask))
                 #comp = TF.hflip(comp)
 
+            #otherwise, leave images as they are.
 
             #do random cropping here. 
             cropTop = torch.randint(0, sample.size[1] - self.cropHeight, (1,1)).item()
@@ -92,45 +88,14 @@ class SegmentationDataset(Dataset):
 
             sample = TF.crop(sample, cropTop, cropLeft, self.cropHeight, self.cropWidth)
             mask = TF.crop(mask, cropTop, cropLeft, self.cropHeight, self.cropWidth)
-            #comp = TF.crop(comp, cropTop, cropLeft, self.cropHeight, self.cropWidth)
-
-            #experimenting with other augmentations
-            '''
-            dualTransform = A.Compose([A.RandomRotate90(p=0.5)])
-            imageOnlyTransform = A.Compose([A.Blur(p=0.3), A.ColorJitter(brightness=0.5, p=0.5)])
-
-            sample = np.asarray(sample)
-            mask = np.asarray(mask)
-
-            transformed = dualTransform(image=sample, mask=mask)
-           
-            sample = imageOnlyTransform(image = transformed['image'])['image']
-            mask = transformed['mask']
-            '''
-
-
-            #otherwise, leave images as they are.
-
-        
-
+         
         else:
             sample = TF.crop(sample, cropTop, cropLeft, self.cropHeight, self.cropWidth)
             mask = TF.crop(mask, cropTop, cropLeft, self.cropHeight, self.cropWidth)
-            #comp = TF.crop(comp, cropTop, cropLeft, self.cropHeight, self.cropWidth)
-
-        #shoot, cannot use ToTensor transform on segmentation mask, (???) as the value is normalized between 0 and 1. So the class ID becomes awkward....
-        #see information at this link: https://discuss.pytorch.org/t/multiclass-segmentation-u-net-masks-format/70979
-
-        #sample = self.universalTransform(sample)
-        #mask = self.universalTransform(mask)
+   
         maskNP = colorMaskToLabels(mask)   
         sampleTensor = TF.to_tensor(sample)
         maskTensor = torch.from_numpy(maskNP).unsqueeze(0) #unsqueeze to give superfluous 1 dim ([CxHxW])
-
-        #print(sampleTensor.shape, maskTensor.shape)
-        #print("maskTensor type: !!!!!!!!!!! :  ", maskTensor.dtype)
-        #testMTensor = TF.to_pil_image(maskTensor)
-        #testMTensor.save("outputImages/sampleTensor.png")
 
         return sampleTensor, maskTensor
 

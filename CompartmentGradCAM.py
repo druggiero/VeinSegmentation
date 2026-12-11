@@ -19,8 +19,7 @@ def gradCAMming(model, device):
 
     probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/"
     #probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/artificial/"
-    #probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/TestCase/"
-    probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/TestCase4/"
+    #probeDir = "Interpretation/Visualizations/Compartment/ActivationProbes/TestCase1/"
 
     clusterAssignments = pd.read_csv("Interpretation/Clustering/Compartment/clusters.csv")
 
@@ -34,7 +33,6 @@ def gradCAMming(model, device):
     c7 = clusterAssignments.loc[clusterAssignments["Cluster"]==7]    
     c8 = clusterAssignments.loc[clusterAssignments["Cluster"]==8]    
     c9 = clusterAssignments.loc[clusterAssignments["Cluster"]==9]    
-
 
     c0filts = c0['Filter_ID'].tolist()
     c1filts = c1['Filter_ID'].tolist()
@@ -64,7 +62,7 @@ def gradCAMming(model, device):
             def getActivation(name):
                 #the hook signature
                 def hook(model, input, output):
-                    activations[name] = output.detach()  #.detach() if you don't need the gradient
+                    activations[name] = output.detach() 
                 return hook
 
             gradients = {}
@@ -81,9 +79,7 @@ def gradCAMming(model, device):
 
             normActsWithinLayer = False
             normGradsWithinLayer = False  #when 0-1, results in something resembling cluster class-combined cams??
-            HiRes = False
-        
-
+          
             layerCAMStorage = [[],[],[],[]]
             for j,layer in enumerate(layerList):
                 for classNum in range(4):
@@ -114,16 +110,12 @@ def gradCAMming(model, device):
                     if(normGradsWithinLayer==True):
                         layerGradients = (((layerGradients - layerGradients.min())/(layerGradients.max()-layerGradients.min()))*(1 - -1)) - 1
             
-                    if(HiRes==False):
-                        #normal GradCAM with average gradient weighting                                           
-                        layerGradientsAvg = torch.mean(layerGradients, dim=(1,2))
-                        layerGradientsAvg = layerGradientsAvg.unsqueeze(1).unsqueeze(2)
-  
-                        weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
-                    else:
-                       
-                        #pixel-wise gradient weighting (HiResCAM)
-                        weightedActivations = torch.mul(layerGradients, layerActivations) 
+                   
+                    #normal GradCAM with average gradient weighting                                           
+                    layerGradientsAvg = torch.mean(layerGradients, dim=(1,2))
+                    layerGradientsAvg = layerGradientsAvg.unsqueeze(1).unsqueeze(2)
+                    weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
+                
 
                     #save the weightedActivations for this layer for this class
                     weightedActivationsStorage[(classNum,j)] = weightedActivations #using tuples as dict key, so fun
@@ -132,7 +124,7 @@ def gradCAMming(model, device):
                     summedActivationsNeg = torch.relu(torch.sum(weightedActivations, dim=0)*-1) #inverted! get suppressive pixels
                     summedActivationsAll = torch.sum(weightedActivations, dim=0) #no relu
 
-                    #for layer maps, these are normalize over the individual image.
+                    #for layer maps, these are normalized over the individual image.
                     miny, maxy =  summedActivationsPos.min(),  summedActivationsPos.max() 
                     piccyPos = (summedActivationsPos - miny)/(maxy-miny)
 
@@ -149,11 +141,9 @@ def gradCAMming(model, device):
 
                         piccy = TF.resize(piccy.unsqueeze(0), size = (1152,2048))
 
-
                         piccy = TF.to_pil_image(piccy.cpu())
                         piccy = np.array(piccy)
-                        #print(piccy)
-
+                    
                         colorMap = mpl.cm.get_cmap('turbo')
 
                         if(i==1):       
@@ -177,7 +167,6 @@ def gradCAMming(model, device):
             for c in range(4):
                 layerCAMs = torch.cat(layerCAMStorage[c])
                 miny, maxy =  layerCAMs.min(),layerCAMs.max() 
-
                 print(miny,maxy)
 
                 for k,l in  enumerate(layerCAMs):
@@ -192,9 +181,7 @@ def gradCAMming(model, device):
 
                     piccyN = colorMap(piccyN)
                     piccyN = np.uint8(piccyN * 255)
-                    #piccy = np.uint8(piccy)
-                    #print(piccy)
-
+       
                     #piccy= Image.fromarray(piccy).filter(ImageFilter.GaussianBlur(radius=2))
                     piccyN= Image.fromarray(piccyN)
 
@@ -205,14 +192,11 @@ def gradCAMming(model, device):
 
             clusterCAMs(probe, clusterList, weightedActivationsStorage, classNorm=False)
             clusterCAMs(probe, clusterList, weightedActivationsStorage, inverted=True, classNorm=False)
-            #clusterCAMs(probe, clusterList, weightedActivationsStorage, classNorm=True)
-            #clusterCAMs(probe, clusterList, weightedActivationsStorage, inverted=True, classNorm=True)
 
 
 def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, classNorm = False):
     
     print("now to make cluster combos CAMs")
-
     clusterCAMs = []
 
     if(inverted):

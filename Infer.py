@@ -22,7 +22,7 @@ def main():
     epochStr = "143"
     scale = 0.75
 
-    veinNet.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt"))
+    veinNet.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt", map_location=device))
     veinNet.eval() # set to eval because some layers are set to train upon creation
 
     compartmentModel = VeinSegmentationUNet(compartment=True).to(device)
@@ -30,7 +30,7 @@ def main():
     compartmentModelDir = "04.19.24_05.39PM"
     compartmentEpochStr = "164"
 
-    compartmentModel.load_state_dict(torch.load("SavedModels/Compartment/"+compartmentModelDir+"/compartmentModel_"+ compartmentEpochStr  +".pt"))
+    compartmentModel.load_state_dict(torch.load("SavedModels/Compartment/"+compartmentModelDir+"/compartmentModel_"+ compartmentEpochStr  +".pt", map_location=device))
     compartmentModel.eval()
 
     #have model run on one single patch:
@@ -43,8 +43,8 @@ def main():
         modelOutput = veinNet(sampleTensor)[0]
         compartmentOutput = compartmentModel(TF.resize(sampleTensor,[1152,2048],interpolation=TF.InterpolationMode.BILINEAR))[0]
 
-    integerLabels = collapseNetworkProbs(modelOutput)
-    compartmentLabels = collapseNetworkProbs(compartmentOutput)
+    integerLabels = collapseNetworkLogits(modelOutput)
+    compartmentLabels = collapseNetworkLogits(compartmentOutput)
  
     imgOut = TF.to_pil_image(integerLabels.detach().cpu())
     imgOutRGB = labelsToColorMask(imgOut)
@@ -61,10 +61,8 @@ def main():
 
     #dataDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\PNGs"
     #dataDirectory =  "D:\\Box\\LeafImages\\b73scpl45\\PNGs"
-    dataDirectory =  "D:\\Box\\LeafImages\\scpl45_insert_2026\\PNGs"
-    #dataDirectory = "D:\\Box\\LeafImages\\penelope_leaves"
-    #dataDirectory = "D:\\Box\\LeafImages\\lander\\pngs"
-    #dataDirectory = "D:\\Box\\LeafImages\\scpl45_f7\pngs"
+    #dataDirectory =  "D:\\Box\\LeafImages\\scpl45_insert_2026\\PNGs"
+    dataDirectory =  "D:\\Box\\LeafImages\\InferTest\\"
     #dataDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\pngs"
 
     #dataDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\"
@@ -73,28 +71,27 @@ def main():
     print("Here we go...")
 
     for family in os.listdir(dataDirectory):
-        for file in os.listdir(dataDirectory + "\\" + family):
+        for file in os.listdir( os.path.join(dataDirectory, family)):
             if(file.endswith(".png")):
-                imageList.append(dataDirectory + "\\" + family + "\\" + file)
+                imageList.append(os.path.join(dataDirectory,family,file))
 
     #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
     #outputDirectory += "\\"  + modelDir+"_"+epochStr
-    #outputDirectory += "\\"  + "lander"
     #outputDirectory += "\\"  + "scpl45_f7"
     #outputDirectory += "\\"  + "brassinosteroid"
     #outputDirectory = "D:\\Box\\LeafImages\\brassinosteroid_scans\\2025\\OutputMasks"
     
     #outputDirectory = "D:\\Box\\LeafImages\\MeasurementDebugging\\OutputMasks"
     #outputDirectory = "D:\\Box\\LeafImages\\FusionRegions\\Test_02\\OutputMasks"
-    #outputDirectory = "D:\\Box\\LeafImages\\b73scpl45\\OutputMasks"
     #outputDirectory = "D:\\Box\\LeafImages\\VeinGWAS\\OutputMasks"
     
     outputDirectory = "D:\\Box\\LeafImages\\scpl45_insert_2026\\OutputMasks"
 
+    outputDirectory =  "D:\\Box\\LeafImages\\InferTest\\OutputMasks"
       
     for i, inImg in enumerate(imageList):
 
-        imgName = inImg.split("\\")[-1].split(".")[0]
+        imgName = os.path.split(inImg)[1].split(".")[0]
         family = imgName.split("_")[0]
 
         print(i, inImg)
@@ -121,7 +118,7 @@ def main():
             with torch.no_grad():
                 compartmentModelOutput = compartmentModel(compartmentModelInput)[0]
             #print(compartmentModelOutput.size())
-            compartmentLabels = collapseNetworkProbs(compartmentModelOutput)
+            compartmentLabels = collapseNetworkLogits(compartmentModelOutput)
 
             print("Resizing Compartment Mask...")
             compartmentLabels = TF.resize(compartmentLabels.unsqueeze(0),originalSize,interpolation=TF.InterpolationMode.NEAREST)
@@ -181,7 +178,7 @@ def main():
 
                         #code for outputting each patch as image:     
                         '''       
-                        integerLabels = collapseNetworkProbs(output)
+                        integerLabels = collapseNetworkLogits(output)
                         #note: filename is y,x
     
                         scanOut = TF.to_pil_image(patches[ind].detach().cpu())
@@ -207,7 +204,7 @@ def main():
             #print(patchCount[256:512, 256:512])
             #print(avgConfidenceMask[1,  256:512, 256:512])
             print("Collapsing logits:")
-            integerLabels = collapseNetworkProbs(avgConfidenceMask)
+            integerLabels = collapseNetworkLogits(avgConfidenceMask)
     
             print("Outputting Mask For Image: ", inImg)
 
@@ -222,13 +219,9 @@ def main():
             # print("before norm:")
             #predictionScore = torch.nan_to_num(predictionScore, nan=0)  #only until we can fix patching so it hits edges and there are no NaN vals. It works, but is 0 really the lowest?
             miny, maxy =  predictionScore.min(), predictionScore.max() 
-            #print("miny, maxy", miny, maxy)
-
-            #print("miny maxy", miny, maxy)
+    
             predictionScore2 = (predictionScore - miny)/(maxy-miny)
-            #print("after norm:")
-            #print(predictionScore2)
-
+    
             del avgConfidenceMask, integerLabels, predictionScore, predictionScore2
             del imgOut, imgOutRGB
 

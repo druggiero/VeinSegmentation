@@ -7,7 +7,6 @@ from tqdm import tqdm
 from Utils import *
 import torchvision.transforms.functional as TF
 import numpy as np
-import math
 import os
 import datetime
 
@@ -91,7 +90,7 @@ class Trainer():
         if(trackMetrics):       
             batchConfusionMatrix = np.zeros((self.classNum,self.classNum)).astype(int)
             for i, output in enumerate(modelOutputs):
-                integerLabels = collapseNetworkProbs(output)
+                integerLabels = collapseNetworkLogits(output)
                 sampleConfusionMatrix = self.calculateConfusionMatrix(integerLabels, masks[i], self.classNum)
                 #print("\nSample ConfusionMatrix: \n ", sampleConfusionMatrix)
 
@@ -264,7 +263,7 @@ class Trainer():
         with torch.no_grad():
             for ind, img in enumerate(self.dummyImages[0:200]):
                 dummyOut = self.network(img.to(self.device))[0]     
-                integerLabels = collapseNetworkProbs(dummyOut)
+                integerLabels = collapseNetworkLogits(dummyOut)
 
                 imgOut = TF.to_pil_image(integerLabels.detach().cpu())
 
@@ -307,9 +306,10 @@ class Trainer():
         for classNum in range(confusionMatrix.shape[0]):    
             #print("\n\nClass: ", classNum)       
             truePos = confusionMatrix[classNum][classNum] #class was predicted correctly
-            falsePos = predictedSums[classNum] - truePos #every time class was predicted, but should have been something else
-            trueNeg = hitSums - truePos # every time class was was correctly not predicted
             falseNeg = actualSums[classNum] - truePos #every time the class *should* have been predicted, but something else was predicted
+            falsePos = predictedSums[classNum] - truePos #every time class was predicted, but should have been something else
+            trueNeg = total - truePos - falsePos - falseNeg # every time class was was correctly not predicted
+            
     
             #print("truePos:", truePos, "\nfalsePos:", falsePos, "\ntrueNeg:", trueNeg, "\nfalseNeg:", falseNeg)
 
