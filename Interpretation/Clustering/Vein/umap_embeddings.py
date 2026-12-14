@@ -19,13 +19,8 @@ embedList = latents.loc[:,~latents.columns.isin(["Layer","Filter_ID", "P1_score"
 print(embedList[0])
 print(len(embedList[0]))
 
-#reducer = umap.UMAP(random_state=42, min_dist=0.1, n_components=2)
-#reducer = umap.UMAP(random_state=2321, min_dist=0.35, n_components=2, unique=True, init="random")
-
-
 reducer = umap.UMAP(random_state=2321, min_dist=0.28, n_components=2, unique=True, init="random")
 
-#reducer = umap.UMAP(random_state=42, min_dist=0.1, n_components=3)
 reducer.fit(embedList)
 
 embedding = reducer.transform(embedList)

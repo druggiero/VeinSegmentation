@@ -17,12 +17,6 @@ latents = latents.merge(artificials)
 print(latents.head())
 embedList = latents.loc[:,~latents.columns.isin(["Layer","Filter_ID", "P1_score","P2_score","P3_score", "auricle_score","blade_score","sheath_score","background_score"])].values.tolist()
 
-#reducer = umap.UMAP(random_state=9991, min_dist=0.36, n_components=2, n_neighbors=50, unique=True, init="random")
-#reducer = umap.UMAP(random_state=662, min_dist=0.4, n_components=2,  n_neighbors=35, unique=True, init="random")
-#reducer = umap.UMAP(random_state=701, min_dist=0.4, n_components=2,  n_neighbors=40, unique=True, init="random")
-
-
-#reducer = umap.UMAP(random_state=709, min_dist=0.28, n_components=2,  n_neighbors=40, unique=True, init="random")
 reducer = umap.UMAP(random_state=710, min_dist=0.28, n_components=2,  n_neighbors=40, unique=True, init="random")
 
 reducer.fit(embedList)

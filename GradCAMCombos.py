@@ -10,9 +10,10 @@ import matplotlib as mpl
 import pandas as pd
 
 mpl.use("agg")
-colorMap = mpl.cm.get_cmap('turbo')
+colorMap = mpl.colormaps['turbo']
 
 #scoreCombo options: softMaxWeighting, contrastive
+
 scoreCombo = "softMaxWeighting"  
 #scoreCombo = "contrastive"  
 
@@ -20,13 +21,11 @@ scoreCombo = "softMaxWeighting"
 class1 = 4
 class2 = 2
 
-
 def gradCAMming(model, device):
     os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/", exist_ok=True)
 
-    #probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/0.75_512x512/"
+    probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/0.75_512x512/"
     #probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/artificial/"
-    probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/TestCase/"
 
     clusterAssignments = pd.read_csv("Interpretation/Clustering/Vein/clusters.csv")
 
@@ -47,7 +46,6 @@ def gradCAMming(model, device):
             
             sample = Image.open(probeDir+probe).convert('L') 
             sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
-
 
             #tutorial on fwd hooks: https://web.stanford.edu/~nanbhas/blog/forward-hooks-pytorch/
             activations = {}
@@ -71,8 +69,6 @@ def gradCAMming(model, device):
 
             normActsWithinLayer = False
             normGradsWithinLayer = False
-            HiRes = False
-
 
             for j,layer in enumerate(layerList):
             
@@ -80,7 +76,6 @@ def gradCAMming(model, device):
 
                 hook = layer.register_forward_hook(getActivation( layerID ))
                 bhook = layer.register_full_backward_hook(saveGradients(layerID))
-
              
                 scores  = model.forward(sampleTensor)
    
@@ -107,8 +102,7 @@ def gradCAMming(model, device):
                     allSum = torch.add(scores[0][class1], scores[0][class2])
                     comboScore = torch.sub(scores[0][class1],torch.sub(allSum,scores[0][class1]))
 
-                scoreScalar = torch.sum(comboScore)
-                scoreScalar.retain_grad = True       
+                scoreScalar = torch.sum(comboScore)    
                 scoreScalar.backward()  #backward pass on scalar value for class
                 #print("scalar:", scoreScalar, probe)      
 
@@ -119,19 +113,14 @@ def gradCAMming(model, device):
                 layerGradients  = gradients[layerID]
                 if(normGradsWithinLayer==True):
                     layerGradients = (((layerGradients - layerGradients.min())/(layerGradients.max()-layerGradients.min()))*(1 - -1)) - 1
-
       
-                if(HiRes==False):
-                    #normal GradCAM with average gradient weighting                                           
-                    layerGradientsAvg = torch.mean(layerGradients, dim=(1,2))
-                    layerGradientsAvg = layerGradientsAvg.unsqueeze(1).unsqueeze(2)
+               
+                #normal GradCAM with average gradient weighting                                           
+                layerGradientsAvg = torch.mean(layerGradients, dim=(1,2))
+                layerGradientsAvg = layerGradientsAvg.unsqueeze(1).unsqueeze(2)
 
-                    weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
-                else:
-                    
-                    #pixel-wise gradient weighting (HiResCAM)
-                    weightedActivations = torch.mul(layerGradients, layerActivations) 
-
+                weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
+             
                 if(scoreCombo=="softMaxWeighting"):
                     #ABS test:
                     weightedActivations = torch.abs(weightedActivations)
@@ -140,21 +129,15 @@ def gradCAMming(model, device):
                 weightedActivationsStorage[j] = weightedActivations #using tuples as dict key, so fun
                 
                 summedActivationsPos = torch.relu(torch.sum(weightedActivations, dim=0)) 
-                summedActivationsNeg = torch.relu(torch.sum(weightedActivations, dim=0)*-1) #inverted! get suppressive pixels
+                summedActivationsNeg = torch.relu(torch.sum(weightedActivations, dim=0)*-1) #inverted! 
                 summedActivationsAll = torch.sum(weightedActivations, dim=0) #no relu
 
                 #print(summedActivations.shape)
-                
                 #print(summedActivations)
-
-                miny, maxy =  summedActivationsPos.min(),  summedActivationsPos.max() 
-                piccyPos = (summedActivationsPos - miny)/(maxy-miny)
-
-                miny, maxy =  summedActivationsNeg.min(),  summedActivationsNeg.max() 
-                piccyNeg = (summedActivationsNeg - miny)/(maxy-miny)
-
-                miny, maxy =  summedActivationsAll.min(),  summedActivationsAll.max() 
-                piccyAll = (summedActivationsAll - miny)/(maxy-miny)
+  
+                piccyPos = minMaxNorm(summedActivationsPos)
+                piccyNeg = minMaxNorm(summedActivationsNeg)
+                piccyAll = minMaxNorm(summedActivationsAll)
             
                 mapType = ["positive","negative","all"]
                 for i,piccy in enumerate([piccyPos,piccyNeg,piccyAll]):
@@ -164,10 +147,7 @@ def gradCAMming(model, device):
                     piccy = np.array(piccy)
                     #print(piccy)
 
-                    colorMap = mpl.cm.get_cmap('turbo')
-
-                    if(i==1):       
-                        colorMap = mpl.cm.get_cmap('turbo')
+                    colorMap = mpl.colormaps['turbo']
 
                     piccy = colorMap(piccy)
                     piccy = np.uint8(piccy * 255)
@@ -196,26 +176,21 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
 
     clusterCAMs = []
 
-    if(inverted):
-        colorMap = mpl.cm.get_cmap('turbo')
-    else:
-        colorMap = mpl.cm.get_cmap('turbo')
-    
+    colorMap = mpl.colormaps['turbo']
+
     for c,cluster in enumerate(clusterList):
 
         clusterWeightedActMaps = []
         for filt in cluster:
             layer = int(filt.split("_")[0])
-            #if(layer > 4):  #visualize decoder pass only
-            #if(layer!=4): #drop most compressed layer
-            if(layer>-10):
-                filtIndex = int(filt.split("_")[1])
-                #print(layer, filtIndex)
-                layerActs = weightedActivations[layer]
-                filterWeightedActivation = layerActs[filtIndex]
-                #must resize tensors!! upsample to 512x512 for everything. bilinear is fine 
-                filterWeightedActivation = TF.resize(filterWeightedActivation.unsqueeze(0), size = (512,512))
-                clusterWeightedActMaps.append(filterWeightedActivation)
+
+            filtIndex = int(filt.split("_")[1])
+            #print(layer, filtIndex)
+            layerActs = weightedActivations[layer]
+            filterWeightedActivation = layerActs[filtIndex]
+            #must resize tensors!! upsample to 512x512 for everything. bilinear is fine 
+            filterWeightedActivation = TF.resize(filterWeightedActivation.unsqueeze(0), size = (512,512))
+            clusterWeightedActMaps.append(filterWeightedActivation)
 
         clusterWeightedActMapsTensor = torch.cat(clusterWeightedActMaps)
         if(inverted==False):
@@ -250,13 +225,10 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
     for c,cluster in enumerate(clusterList):  
         piccy = clusterCAMsNormed[c]
 
-
-        #norm over individual image
-
-        #miny, maxy =   piccy.min(),   piccy.max() 
-        #piccy = (piccy - miny)/(maxy-miny)
+        if(scoreCombo=="contrastive"):
+            #norm over individual image
+            piccy = minMaxNorm(piccy)
         
-
         piccy = TF.to_pil_image(piccy.cpu())
         piccy = np.array(piccy)
 

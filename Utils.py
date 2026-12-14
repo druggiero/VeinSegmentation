@@ -110,3 +110,10 @@ def findGPU():
 def saveTensor(filename, tensor):
     imgOut = TF.to_pil_image(tensor.squeeze().detach().cpu())
     imgOut.save(filename)
+
+def minMaxNorm(myTensor):
+    range = myTensor.max() - myTensor.min()
+    if(range==0):
+        return torch.zeros_like(myTensor)
+    else:
+        return ((myTensor - myTensor.min())/range)

@@ -10,16 +10,15 @@ import matplotlib as mpl
 import pandas as pd
 
 mpl.use("agg")
-colorMap = mpl.cm.get_cmap('turbo')
+colorMap = mpl.colormaps['turbo']
 
 #scoreCombo options: softMaxWeighting, contrastive
-#scoreCombo = "softMaxWeighting"  
-scoreCombo = "contrastive"  
+scoreCombo = "softMaxWeighting"  
+#scoreCombo = "contrastive"  
 
 #classes if using contrastive target:
 class1 = 0
 class2 = 2
-
 
 def gradCAMming(model, device):
     os.makedirs("Interpretation/Visualizations/Compartment/ActivationMaps/", exist_ok=True)
@@ -39,7 +38,6 @@ def gradCAMming(model, device):
     c7 = clusterAssignments.loc[clusterAssignments["Cluster"]==7]    
     c8 = clusterAssignments.loc[clusterAssignments["Cluster"]==8]    
     c9 = clusterAssignments.loc[clusterAssignments["Cluster"]==9]    
-
 
     c0filts = c0['Filter_ID'].tolist()
     c1filts = c1['Filter_ID'].tolist()
@@ -88,10 +86,10 @@ def gradCAMming(model, device):
             normGradsWithinLayer = False  
       
             for j,layer in enumerate(layerList):
-            
+
                 layerID = str(j)
 
-                hook = layer.register_forward_hook(getActivation( layerID ))
+                hook = layer.register_forward_hook(getActivation(layerID))
                 bhook = layer.register_full_backward_hook(saveGradients(layerID))
 
                 model.requires_grad = True
@@ -121,8 +119,7 @@ def gradCAMming(model, device):
                     comboScore = torch.sub(scores[0][class1],torch.sub(allSum,scores[0][class1]))
 
                  
-                scoreScalar = torch.sum(comboScore)
-                scoreScalar.retain_grad = True       
+                scoreScalar = torch.sum(comboScore)  
                 scoreScalar.backward()  #backward pass on scalar value for class
                 #print("scalar:", scoreScalar, probe)
                 
@@ -140,7 +137,6 @@ def gradCAMming(model, device):
 
                 weightedActivations = torch.mul(layerGradientsAvg, layerActivations)
                 
-
                 if(scoreCombo=="softMaxWeighting"):
                     #ABS test:
                     weightedActivations = torch.abs(weightedActivations)
@@ -170,17 +166,12 @@ def gradCAMming(model, device):
                     piccy = np.array(piccy)
                     #print(piccy)
 
-                    colorMap = mpl.cm.get_cmap('turbo')
-
-                    if(i==1):       
-                        colorMap = mpl.cm.get_cmap('turbo')
+                    colorMap = mpl.colormaps['turbo']
 
                     piccy = colorMap(piccy)
                     piccy = np.uint8(piccy * 255)
                     #piccy = np.uint8(piccy)
-                    #print(piccy)
-
-                    #piccy= Image.fromarray(piccy).filter(ImageFilter.GaussianBlur(radius=2))
+                  
                     piccy= Image.fromarray(piccy)
 
                     if(scoreCombo=="softMaxWeighting"):
@@ -190,8 +181,7 @@ def gradCAMming(model, device):
                     elif(scoreCombo=="contrastive"):
                         os.makedirs("Interpretation/Visualizations/Compartment/GradCAM/probe_"+probe.split(".")[0]+"/LayerCAMs/Contrastive/"+str(mapType[i])+"/", exist_ok=True)
                         piccy.save("Interpretation/Visualizations/Compartment/GradCAM/probe_"+probe.split(".")[0]+"/LayerCAMs/Contrastive/"+str(mapType[i])+"/"+"L"+str(j) + "_"+str(class1)+"v"+str(class2)+".png")
-                    
-                 
+                                     
                 hook.remove()
                 bhook.remove()
 
@@ -199,17 +189,11 @@ def gradCAMming(model, device):
             clusterCAMs(probe, clusterList, weightedActivationsStorage, inverted=True, classNorm=False)
 
 
-
 def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, classNorm = False):
     
     print("now to make cluster combos CAMs")
-
     clusterCAMs = []
-
-    if(inverted):
-        colorMap = mpl.cm.get_cmap('turbo')
-    else:
-        colorMap = mpl.cm.get_cmap('turbo')
+    colorMap = mpl.colormaps['turbo']
     
     for c,cluster in enumerate(clusterList):
 
@@ -240,7 +224,6 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
     for clu in range(10):
         clusterCAMs[clu] = (clusterCAMs[clu] - miny)/(maxy-miny)
     clusterCAMsNormed = clusterCAMs
-    
 
     if(scoreCombo=="softMaxWeighting"):
         if(inverted==False):
@@ -255,11 +238,10 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
     for c,cluster in enumerate(clusterList):
         piccy = clusterCAMsNormed[c]
 
-        #norm over individual image
-        miny, maxy =   piccy.min(),   piccy.max() 
-        piccy = (piccy - miny)/(maxy-miny)
+        if(scoreCombo=="contrastive"):
+            #norm over individual image
+            piccy = minMaxNorm(piccy)
         
-
         piccy = TF.to_pil_image(piccy.cpu())
         piccy = np.array(piccy)
 

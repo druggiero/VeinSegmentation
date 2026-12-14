@@ -32,7 +32,6 @@ class VeinSegmentationUNet(nn.Module):
             classNum = 7
         self.out = nn.Conv2d(64, classNum, 1)  #outputs one channel per class
 
-
     def doubleConv(self, inChannels, outChannels):
         doubConv = nn.Sequential(
             #padding of one: same padding. This is departure from UNET paper, which uses valid conv.
@@ -47,7 +46,6 @@ class VeinSegmentationUNet(nn.Module):
             nn.BatchNorm2d(outChannels),
             nn.ReLU(inplace=True)
         )
-
         return doubConv
 
     

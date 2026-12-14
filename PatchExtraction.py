@@ -22,7 +22,6 @@ print("Mask Directory: ", maskDirectory)
 
 samplePaths = []
 maskPaths = []   
-#compartmentPaths = []     
 
 for familyFolder in sorted(os.listdir(sampleDirectory)):  #looping through files in directories
     for file in sorted(os.listdir(sampleDirectory+"/" + familyFolder)):

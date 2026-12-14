@@ -10,16 +10,14 @@ import matplotlib as mpl
 import pandas as pd
 
 mpl.use("agg")
-colorMap = mpl.cm.get_cmap('turbo')
+colorMap = mpl.colormaps['turbo']
 
-outputSumCombo = False
 
 def gradCAMming(model, device):
     os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/", exist_ok=True)
 
-    #probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/0.75_512x512/"
+    probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/0.75_512x512/"
     #probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/artificial/"
-    probeDir = "Interpretation/Visualizations/Vein/ActivationProbes/TestCase/"
 
     clusterAssignments = pd.read_csv("Interpretation/Clustering/Vein/clusters.csv")
 
@@ -35,7 +33,7 @@ def gradCAMming(model, device):
             
         weightedActivationsStorage = {}
   
-        if(not os.path.isdir(probe)):
+        if(not os.path.isdir(probeDir+probe)):
             print("Processing activation probe:", probe)
             #os.makedirs("Interpretation/Visualizations/Vein/ActivationMaps/probe_"+probe.split(".")[0], exist_ok=True)
             
@@ -76,7 +74,6 @@ def gradCAMming(model, device):
                     scores  = model.forward(sampleTensor)
 
                     scoreScalar = torch.sum(scores[0][classNum])
-                    scoreScalar.retain_grad = True
                     scoreScalar.backward()  #backward pass on scalar value for class
 
                     layerActivations  = activations[layerID].squeeze()
@@ -104,17 +101,12 @@ def gradCAMming(model, device):
                     summedActivationsNeg = torch.relu(torch.sum(weightedActivations, dim=0)*-1) #inverted! get suppressive pixels
                     summedActivationsAll = torch.sum(weightedActivations, dim=0) #no relu
 
-                    #Normalization across individual Layer CAMs
-                    miny, maxy =  summedActivationsPos.min(),  summedActivationsPos.max() 
-                    piccyPos = (summedActivationsPos - miny)/(maxy-miny)
-
-                    miny, maxy =  summedActivationsNeg.min(),  summedActivationsNeg.max() 
-                    piccyNeg = (summedActivationsNeg - miny)/(maxy-miny)
-
-                    miny, maxy =  summedActivationsAll.min(),  summedActivationsAll.max() 
-                    piccyAll = (summedActivationsAll - miny)/(maxy-miny)
+                    #Normalization across individual Layer CAMs      
+                    piccyPos = minMaxNorm(summedActivationsPos)  
+                    piccyNeg = minMaxNorm(summedActivationsNeg)
+                    piccyAll = minMaxNorm(summedActivationsAll)
+                
                     mapType = ["positive","negative","all"]
-                    
                     for i,piccy in enumerate([piccyPos,piccyNeg,piccyAll]):
 
                         piccy = TF.resize(piccy.unsqueeze(0), size = (512,512))
@@ -122,10 +114,8 @@ def gradCAMming(model, device):
                         piccy = np.array(piccy)
                         #print(piccy)
 
-                        colorMap = mpl.cm.get_cmap('turbo')
+                        colorMap = mpl.colormaps['turbo']
 
-                        if(i==1):       
-                            colorMap = mpl.cm.get_cmap('turbo')
 
                         piccy = colorMap(piccy)
                         piccy = np.uint8(piccy * 255)
@@ -148,11 +138,9 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
     print("Cluster CAMS:")
     clusterCAMs = []
 
-    if(inverted):
-        colorMap = mpl.cm.get_cmap('turbo')
-    else:
-        colorMap = mpl.cm.get_cmap('turbo')
-    
+   
+    colorMap = mpl.colormaps['turbo']
+
     for c,cluster in enumerate(clusterList):
         classCAMs = []
         for classNum in range(7):
@@ -160,14 +148,13 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
             for filt in cluster: 
                 layer = int(filt.split("_")[0])
                 #if(layer!=4): #drop most compressed layer
-                if(layer!=44):
-                    filtIndex = int(filt.split("_")[1])
-                    #print(layer, filtIndex)
-                    layerActs = weightedActivations[(classNum, layer)]
-                    filterWeightedActivation = layerActs[filtIndex]
-                    #must resize tensors!! upsample to 512x512 for everything. bilinear is fine 
-                    filterWeightedActivation = TF.resize(filterWeightedActivation.unsqueeze(0), size = (512,512))
-                    clusterWeightedActMaps.append(filterWeightedActivation)
+                filtIndex = int(filt.split("_")[1])
+                #print(layer, filtIndex)
+                layerActs = weightedActivations[(classNum, layer)]
+                filterWeightedActivation = layerActs[filtIndex]
+                #must resize tensors!! upsample to 512x512 for everything. bilinear is fine 
+                filterWeightedActivation = TF.resize(filterWeightedActivation.unsqueeze(0), size = (512,512))
+                clusterWeightedActMaps.append(filterWeightedActivation)
 
             clusterWeightedActMapsTensor = torch.cat(clusterWeightedActMaps)
             if(inverted==False):
@@ -191,12 +178,15 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
             miny, maxy =  clusterCAMs[:,classNum].min(),  clusterCAMs[:,classNum].max() 
             print(miny, maxy)
             for clu in range(2):
-                clusterCAMs[clu,classNum] = (clusterCAMs[0,classNum] - miny)/(maxy-miny)
+                clusterCAMs[clu,classNum] = (clusterCAMs[clu,classNum] - miny)/(maxy-miny)
 
                 #normalize -per- cluster instead
                 #clusterCAMs[clu,classNum] = (clusterCAMs[clu,classNum] - clusterCAMs[clu,classNum].min())/(clusterCAMs[clu,classNum].max()-clusterCAMs[clu,classNum].min())
 
         clusterCAMsNormed = clusterCAMs
+
+        if torch.isnan(clusterCAMsNormed).any():
+            print("NaN in cluster CAMs, inverted =", inverted)
         
     else: #normalize over both clusters and class
         
@@ -204,8 +194,6 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
         print(miny, maxy)
         clusterCAMsNormed = (clusterCAMs - miny)/(maxy-miny)
           
-    combinedCAM = torch.sum(clusterCAMs, dim=1)
-    combinedCAMNorm = (combinedCAM - combinedCAM.min())/(combinedCAM.max()-combinedCAM.min())
 
     if(inverted==False):
         os.makedirs("Interpretation/Visualizations/Vein/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/CAMs/positive/", exist_ok=True)
@@ -228,20 +216,7 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
             else:        
                 piccy.save("Interpretation/Visualizations/Vein/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/CAMS/negative/"+str(c)+"_"+str(classNum) + ".png")
 
-        if(outputSumCombo==True):
-            piccy = TF.to_pil_image(combinedCAMNorm[c].cpu())
-            piccy = np.array(piccy)
-            piccy = colorMap(piccy)
-            piccy = np.uint8((piccy * 255))
-            piccy = Image.fromarray(piccy)
-
-            if(inverted==False):
-                os.makedirs("Interpretation/Visualizations/Vein/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/positive/", exist_ok=True)
-                piccy.save("Interpretation/Visualizations/Vein/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/positive/"+str(c)+"_postCAMsumCombo" + ".png")
-            else:        
-                os.makedirs("Interpretation/Visualizations/Vein/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/negative/", exist_ok=True)
-                piccy.save("Interpretation/Visualizations/Vein/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/negative/"+str(c)+"_postCAMsumCombo" + ".png")
-
+      
 
 def main():
     print("Some feature visualization code.")
@@ -253,7 +228,7 @@ def main():
     modelDir = "05.15.24_03.17PM"
     epochStr = "143"
 
-    model.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt"))
+    model.load_state_dict(torch.load("SavedModels/Vein/"+modelDir+"/veinNetModel_"+ epochStr  +".pt", map_location=device))
     model.eval() # set to eval because some layers are set to train upon creation
 
     gradCAMming(model,device)

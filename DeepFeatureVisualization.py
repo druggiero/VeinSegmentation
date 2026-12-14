@@ -9,11 +9,8 @@ import torchvision.transforms
 import pandas as pd
 import torch.nn.functional
 
-import matplotlib as mpl
-
-
 def main():
-    print("Deep feature visualization code.")
+    print("Deep feature visualization code using Activation Maximization.")
     device = findGPU()
     model = VeinSegmentationUNet().to(device)
 
@@ -79,6 +76,7 @@ def main():
 
 
     print("C0: ", len([item for sublist in filterCoordsCluster0 for item in sublist]))
+    print("C1: ", len([item for sublist in filterCoordsCluster1 for item in sublist]))
 
     print("P1: ", len([item for sublist in filterCoordsP1 for item in sublist]))
     print("P2: ", len([item for sublist in filterCoordsP2 for item in sublist]))
@@ -91,40 +89,30 @@ def main():
 
     sampPath = "Interpretation/Visualizations/beaver.png"
     sample = Image.open(sampPath).convert('L') 
-    sampleTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
+    beaverTensor = TF.to_tensor(sample).to(device).unsqueeze(0)
 
     noiseTensor = torch.rand(1,1,512,512, requires_grad=True).to(device)
-    noiseTensor = sampleTensor
+    #noiseTensor = beaverTensor  #run on beaver pic
+    
     #print("Image currently requires grad:", noiseTensor.requires_grad)
 
-    startingOutput = model.forward(noiseTensor)
-    integerLabels = collapseNetworkLogits(startingOutput[0])
-    imgOut = TF.to_pil_image(integerLabels.detach().cpu())
-    imgOutRGB = labelsToColorMask(imgOut)
-    imgOutRGB.save("Interpretation/Visualizations/Vein/FeatureVisualization/scores_"+ str(0).zfill(5)+".png")
-
     saveTensor("Interpretation/Visualizations/noise.png", noiseTensor)
-    saveTensor("Interpretation/Visualizations/Vein/FeatureVisualization/noise_"+ str(0).zfill(5)+".png", noiseTensor)
-    #noiseTensor = sampleTensor
-
+   
     #record operations on the image tensor!
     noiseTensor.requires_grad_()
     noiseTensor.retain_grad()
 
     print("grad:", noiseTensor.grad)
 
-    #TEST WITHOUT THIS 12/10
-    model.requires_grad = False # needed?
-
     outputDir = "Interpretation/Visualizations/Vein/FeatureVisualization/"
 
+
+    #Can give abitrary filter coordinates to include in Maximization procedure
     #filterCoords = [[0,45,9],[0,32,2,8],[4],[4],[3],[2],[4],[3],[2]]
     #filterCoords = [[28],[2],[],[],[],[],[],[],[]]
     #filterCoords = [[],[],[],[],[],[],[],[93],[3,63]]
-    #filterCoords = [[],[],[],[],[],[],[],[],[],[4]]
-    #filterCoords = [[],[27],[46],[],[417],[344,9],[161],[],[],[]] #cluster 0
-    #filterCoords = [[23,28,21,24,41,58,51],[2,74,40,127,116,57],[144,168,107,203],[505,323],[522,708],[5,48,75,422,116,463,105],[14],[50],[42,23],[]]     #cluster 1
-    #filterCoords = [filterCoordsCluster1[0],[],[],[],[],[],[],[],[]]
+    #filterCoords = [[],[27],[46],[],[417],[344,9],[161],[],[],[]]
+    #filterCoords = [[23,28,21,24,41,58,51],[2,74,40,127,116,57],[144,168,107,203],[505,323],[522,708],[5,48,75,422,116,463,105],[14],[50],[42,23],[]] 
 
 
     #individual filter on layer 0
@@ -315,7 +303,7 @@ def main():
     #all layers combined, fullModel
     #deepDream(model, device=device, noiseTensor=noiseTensor,outputDir=outputDir+"/Clusters/FullModel", filterCoords=filterCoordsAll, learningRate = 0.2, scalingPeriod = 15)
 
-    '''next: get combos from filters with high scores for each probe'''
+    '''next: get combos from filters with high scores (top 2%) for each probe'''
     #all filters with high scores for P1
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/P1",  filterCoords=filterCoordsP1, learningRate = 0.2, scalingPeriod = 15)
 
@@ -331,14 +319,12 @@ def main():
     #all filters with high scores for P5
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/P5", filterCoords=filterCoordsP5, learningRate = 0.2, scalingPeriod = 15)
 
-    '''nix code perhaps'''
-
+    '''artificial probe scores'''
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Lateral", filterCoords=filterCoordsLateral, learningRate = 0.2, scalingPeriod = 15)
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Small", filterCoords=filterCoordsSmall, learningRate = 0.2, scalingPeriod = 15)
     #deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/Intermediate", filterCoords=filterCoordsIntermediate, learningRate = 0.2, scalingPeriod = 15)
     
     deepDream(model, device=device, noiseTensor=noiseTensor, outputDir = outputDir+"/ProbeScoreFilters/SmallBeaver", filterCoords=filterCoordsSmall, learningRate = 0.2, scalingPeriod = 15)
-
     
     '''class output layer'''
     #filterCoords = [[],[],[],[],[],[],[],[],[],[0]]
@@ -368,6 +354,14 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
     os.makedirs(outputDir, exist_ok=True)
     jitter = torchvision.transforms.ColorJitter(brightness=0.08, contrast=0.1)
 
+    #saving starting images prior to iteration
+    saveTensor(outputDir+"/noise_"+ str(0).zfill(5)+".png", noiseTensor)
+    scores = model.forward(noiseTensor)
+    integerLabels = collapseNetworkLogits(scores[0])
+    imgOut = TF.to_pil_image(integerLabels.detach().cpu())
+    imgOutRGB = labelsToColorMask(imgOut)
+    imgOutRGB.save(outputDir+"/scores_"+ str(0).zfill(5)+".png")
+    
     activations = {}
     def getActivation(name):
         #the hook signature
@@ -472,8 +466,8 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
                     noiseArray = cv2.resize(noiseArray,dim,interpolation = cv2.INTER_AREA)
                     center = noiseArray.shape
                     s = 512
-                    x = center[1]/2 -s/2
-                    y = center[0]/2 -s/2
+                    x = (center[1]/2) - (s/2)
+                    y = (center[0]/2) - (s/2)
 
                     noiseArray = noiseArray[int(y):int(y+s), int(x):int(x+s)]
                     #print(noiseArray.shape)
@@ -484,7 +478,6 @@ def deepDream(model, device, noiseTensor, outputDir, filterCoords, learningRate,
             #noiseAdd = torch.rand(1,1,512,512).to(device)/100
             #noiseTensor = noiseTensor + noiseAdd
 
-        #print(noiseTensor[0][0][0][0])
         noiseTensor.requires_grad = True
 
         if(i%19==0):

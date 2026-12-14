@@ -69,15 +69,14 @@ def activationMapping(model, device):
                     imgOutRGB = labelsToColorMask(TF.to_pil_image(integerLabels.detach().cpu()))
                     imgOutRGB.save("Interpretation/Visualizations/Vein/ActivationMaps/output_"+probe)
 
-                    #colorMap = mpl.cm.get_cmap('viridis')
+                    #colorMap = mpl.colormaps['viridis']
 
                     dcopy = activations['comp']
                     print(dcopy.shape[1])
 
                     #min-max normalize between 0-1
                     #note that this normalization is calculated over all maps in the *layer*, not entire network
-                    miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-                    normalizedMap = (dcopy[0] - miny)/((maxy-miny).clamp(min=1e-8))
+                    normalizedMap = minMaxNorm(dcopy[0])
 
                     #print(dcopy[0].min(), dcopy[0].max()) 
                     #print(torch.where(dcopy[0]>0.99))

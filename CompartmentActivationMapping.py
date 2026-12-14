@@ -71,17 +71,15 @@ def activationMapping(model, device):
                     imgOutRGB.save("Interpretation/Visualizations/Compartment/ActivationMaps/output_"+probe)
 
                     mpl.use("agg")
-                    #colorMap = mpl.cm.get_cmap('viridis')
-                    #colorMap = mpl.cm.get_cmap('gray')
+                    #colorMap = mpl.colormaps['viridis']
+                    #colorMap = mpl.colormaps['gray']
 
                     dcopy = activations['comp']
                     print(dcopy.shape[1])
 
                     #min-max normalize between 0-1
                     #note that this normalization is calculated over all maps in the *layer*, not entire network
-
-                    miny, maxy =  dcopy[0].min(), dcopy[0].max() 
-                    normalizedMap = (dcopy[0] - miny)/((maxy-miny).clamp(min=1e-8))
+                    normalizedMap = minMaxNorm(dcopy[0])
                                         
                     os.makedirs("Interpretation/Visualizations/Compartment/ActivationMaps/probe_"+probe.split(".")[0]+"/"+str(j), exist_ok=True)
 

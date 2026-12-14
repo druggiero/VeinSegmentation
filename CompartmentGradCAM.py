@@ -10,9 +10,7 @@ import matplotlib as mpl
 import pandas as pd
 
 mpl.use("agg")
-colorMap = mpl.cm.get_cmap('turbo')
-
-outputSumCombo = False
+colorMap = mpl.colormaps['turbo']
 
 def gradCAMming(model, device):
     os.makedirs("Interpretation/Visualizations/Compartment/ActivationMaps/", exist_ok=True)
@@ -80,7 +78,6 @@ def gradCAMming(model, device):
             normActsWithinLayer = False
             normGradsWithinLayer = False  #when 0-1, results in something resembling cluster class-combined cams??
           
-            layerCAMStorage = [[],[],[],[]]
             for j,layer in enumerate(layerList):
                 for classNum in range(4):
                     layerID = str(j)
@@ -88,20 +85,18 @@ def gradCAMming(model, device):
                     hook = layer.register_forward_hook(getActivation( layerID ))
                     bhook = layer.register_full_backward_hook(saveGradients(layerID))
 
-                    model.requires_grad = True
                     scores  = model.forward(sampleTensor)
 
                     #print("scores shape", scores.shape)
 
                     #using summed scalar:
-                    scoreScalar = torch.sum(scores[0][classNum])
-                    scoreScalar.retain_grad = True       
+                    scoreScalar = torch.sum(scores[0][classNum]) 
                     scoreScalar.backward()  #backward pass on scalar value for class
                     #print("scalar:", scoreScalar, probe)
                     
                     layerActivations  = activations[layerID].squeeze()
                     #print("act min max:", layerActivations.min(), layerActivations.max(), layerActivations.mean())
-                    if(normActsWithinLayer==True, layerActivations.min(), layerActivations.max(), layerActivations.mean()):
+                    if(normActsWithinLayer==True):
                         layerActivations = (layerActivations - layerActivations.min())/(layerActivations.max()-layerActivations.min())
                    
                     layerGradients  = gradients[layerID]
@@ -125,16 +120,9 @@ def gradCAMming(model, device):
                     summedActivationsAll = torch.sum(weightedActivations, dim=0) #no relu
 
                     #for layer maps, these are normalized over the individual image.
-                    miny, maxy =  summedActivationsPos.min(),  summedActivationsPos.max() 
-                    piccyPos = (summedActivationsPos - miny)/(maxy-miny)
-
-                    layerCAMStorage[classNum].append( TF.resize(summedActivationsPos.unsqueeze(0), size = (1152,2048)))
-
-                    miny, maxy =  summedActivationsNeg.min(),  summedActivationsNeg.max() 
-                    piccyNeg = (summedActivationsNeg - miny)/(maxy-miny)
-
-                    miny, maxy =  summedActivationsAll.min(),  summedActivationsAll.max() 
-                    piccyAll = (summedActivationsAll - miny)/(maxy-miny)
+                    piccyPos = minMaxNorm(summedActivationsPos)
+                    piccyNeg = minMaxNorm(summedActivationsNeg)
+                    piccyAll = minMaxNorm(summedActivationsAll)
 
                     mapType = ["positive","negative","all"]
                     for i,piccy in enumerate([piccyPos,piccyNeg,piccyAll]):
@@ -144,10 +132,7 @@ def gradCAMming(model, device):
                         piccy = TF.to_pil_image(piccy.cpu())
                         piccy = np.array(piccy)
                     
-                        colorMap = mpl.cm.get_cmap('turbo')
-
-                        if(i==1):       
-                            colorMap = mpl.cm.get_cmap('turbo')
+                        colorMap = mpl.colormaps['turbo']
 
                         piccy = colorMap(piccy)
                         piccy = np.uint8(piccy * 255)
@@ -163,47 +148,17 @@ def gradCAMming(model, device):
                     hook.remove()
                     bhook.remove()
 
-            #for norm across layers...for layer
-            for c in range(4):
-                layerCAMs = torch.cat(layerCAMStorage[c])
-                miny, maxy =  layerCAMs.min(),layerCAMs.max() 
-                print(miny,maxy)
-
-                for k,l in  enumerate(layerCAMs):
-                    piccyN = (l - miny)/(maxy-miny)
-
-                    piccyN = TF.resize(piccyN.unsqueeze(0), size = (1152,2048))
-                    piccyN = TF.to_pil_image(piccyN.cpu())
-                    piccyN = np.array(piccyN)
-                    #print(piccy)
-
-                    colorMap = mpl.cm.get_cmap('turbo')
-
-                    piccyN = colorMap(piccyN)
-                    piccyN = np.uint8(piccyN * 255)
-       
-                    #piccy= Image.fromarray(piccy).filter(ImageFilter.GaussianBlur(radius=2))
-                    piccyN= Image.fromarray(piccyN)
-
-                    os.makedirs("Interpretation/Visualizations/Compartment/GradCAM/probe_"+probe.split(".")[0]+"/LayerCAMs/CAMs/"+str("positiveNorm")+"/", exist_ok=True)
-                    piccyN.save("Interpretation/Visualizations/Compartment/GradCAM/probe_"+probe.split(".")[0]+"/LayerCAMs/CAMs/"+str("positiveNorm")+"/"+"L"+str(k)+"_"+str(c) + ".png")
-
-
-
             clusterCAMs(probe, clusterList, weightedActivationsStorage, classNorm=False)
             clusterCAMs(probe, clusterList, weightedActivationsStorage, inverted=True, classNorm=False)
-
+            
 
 def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, classNorm = False):
     
-    print("now to make cluster combos CAMs")
+    print("now to make cluster CAMs")
     clusterCAMs = []
 
-    if(inverted):
-        colorMap = mpl.cm.get_cmap('turbo')
-    else:
-        colorMap = mpl.cm.get_cmap('turbo')
-    
+    colorMap = mpl.colormaps['turbo']
+   
     for c,cluster in enumerate(clusterList):
         classCAMs = []
         for classNum in range(4):
@@ -250,11 +205,10 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
         
     
     combinedCAM = torch.sum(clusterCAMs, dim=1)
-    combinedCAMNorm = (combinedCAM - combinedCAM.min())/(combinedCAM.max()-combinedCAM.min())
 
     if(inverted==False):
         os.makedirs("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/CAMs/positive/", exist_ok=True)
-    if(inverted):
+    else:
         os.makedirs("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/CAMs/negative", exist_ok=True)
 
     for c,cluster in enumerate(clusterList):
@@ -272,20 +226,6 @@ def clusterCAMs(inputImg, clusterList, weightedActivations, inverted=False, clas
                 piccy.save("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/CAMs/positive/"+str(c)+"_"+str(classNum) + ".png")
             else:        
                 piccy.save("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/CAMs/negative/"+str(c)+"_"+str(classNum) + ".png")
-
-        if(outputSumCombo==True):
-            piccy = TF.to_pil_image(combinedCAMNorm[c].cpu())
-            piccy = np.array(piccy)
-            piccy = colorMap(piccy)
-            piccy = np.uint8((piccy * 255))
-            piccy = Image.fromarray(piccy)
-
-            if(inverted==False):
-                os.makedirs("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/positive/", exist_ok=True)
-                piccy.save("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/positive/"+str(c)+"_postCAMsumCombo" + ".png")
-            else:     
-                os.makedirs("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/negative/", exist_ok=True)   
-                piccy.save("Interpretation/Visualizations/Compartment/GradCAM/probe_"+inputImg.split(".")[0]+"/ClusterCAMs/Combo/negative/"+str(c)+"_postCAMsumCombo" + ".png")
 
 
 def main():

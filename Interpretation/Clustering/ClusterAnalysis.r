@@ -151,7 +151,8 @@ facet_wrap(~Probe, scales="free",labeller = stripLabels) +
 theme(strip.text=element_text(size=15,margin=margin(1.5,0,2.5,0), face="bold"),axis.text = element_text(size=14), legend.position="none")+
 #geom_text(data=dat_text, aes(x=Cluster,y=-Inf, label=Letters), vjust=-23, size=4.5) + 
 #geom_text(data=dat_text, mapping=aes(x=-Inf, y=-Inf, label =format(label,digits=3)), hjust=-0.1, vjust=-15)+
-ylim(c(0,0.08))
+#ylim(c(0,0.08))
+coord_cartesian(ylim = c(0, 0.08))
 ggsave("Compartment/compartment_ProbesReal_facets.pdf", width=13, height=4)
 
 
