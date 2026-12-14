@@ -3,6 +3,8 @@
 
  Code, training sets, and models for preprint: "Functional clustering of U-Net filters as an explanatory method for segmentation models of maize leaves and vasculature".
 
+DOCUMENTATION IN PROGRESS
+
 
  ### Summary of Codebase:
  
@@ -22,3 +24,20 @@
 - #### Inference:
   - Infer.py: (Vein and Compartment Model)  Will deploy both the Compartment and Vein Models on same leaf image, generating Compartment and stitched Vein Masks. 
     
+- #### Interpretability:
+  - ##### Activation Mapping and Activation Maximization
+      - ActivationMapping.py: (Vein Model)  Outputs images from filter activation maps from Vein Model
+      - CompartmentActivationMapping.py: (Compartment Model)  Outputs images of filter activation maps from Compartment Model
+      - DeepFeatureVisualiation.py: (Vein Model)  Generates visualizations using Activation Maximization for Vein Model
+      - CompartmentDeepFeatureVisualization.py: (Compartment Model)  Generates visualization using Activation Maximization for Compartment Model
+  - ##### Clustering of Filter Embeddings
+      - Interpretation/Clustering/Vein/AutoencoderTraining.py: (Vein Model)  Trains Convolutional Auto-encoder on Vein Model filter activation maps. Outputs filter embeddings.
+      - Interpretation/Clustering/Vein/umap_embeddings.py: (Vein Model)
+      - Interpretation/Clustering/Vein/
+      - Interpretation/Clustering/Compartment/AutoencoderTraining.py: (Compartment Model)  Trains Convolutional Auto-encoder on Compartment Model filter activation maps. Outputs filter embeddings.
+      - Interpretation/Clustering/ClusterAnalysis.r:  Outputs plots/stats for analyzing clusters
+  - ##### GradCAM
+      - GradCAM.py: (Vein Model)
+      - GradCAMCombos.py: 
+      - CompartmentGradCAM.py: (Compartment Model)
+      - CompartmentGradCAMCombos.py
